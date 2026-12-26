@@ -49,12 +49,21 @@ function setup(count = 3) {
 }
 
 function preferReducedMotion(matches: boolean) {
-  (window.matchMedia as jest.Mock).mockImplementation((media: string) => ({
-    media,
-    matches: matches && media.includes('reduced-motion'),
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-  }));
+  const listeners = new Set<() => void>();
+  const motion = {
+    matches,
+    addEventListener: (_type: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => listeners.delete(listener),
+  };
+  (window.matchMedia as jest.Mock).mockImplementation((media: string) =>
+    media.includes('reduced-motion')
+      ? motion
+      : { matches: true, addEventListener: jest.fn(), removeEventListener: jest.fn() }
+  );
+  return (next: boolean) => {
+    motion.matches = next;
+    listeners.forEach((listener) => listener());
+  };
 }
 
 beforeEach(() => {
@@ -184,6 +193,41 @@ describe('WalletEngine', () => {
     read.mockRestore();
   });
 
+  it('falls from where the pointer had raised the pile', () => {
+    const angle = (hovered: boolean) => {
+      const { engine, cards, raise } = setup();
+      raise(1);
+      jest.runAllTimers();
+      const pile = document.createElement('button');
+      Object.assign(pile, { matches: () => hovered });
+      engine.remember(pile, false);
+      raise(2);
+      return Number(/rotateX\((-?[\d.]+)deg\)/.exec(cards[0].element.style.transform)![1]);
+    };
+    expect(angle(false) - angle(true)).toBeCloseTo(5, 2);
+  });
+
+  it('rocks the card once as it comes out', () => {
+    const { cards, raise } = setup();
+    raise(1);
+    frames(6);
+    expect(cards[1].card.style.transform).toMatch(/rotateX\(-?[1-9]/);
+    jest.runAllTimers();
+    expect(cards[1].card.style.transform).toBe('');
+  });
+
+  it('lies flat with a peek of zero', () => {
+    const { stage, cards, raise } = setup();
+    stage.style.setProperty('--wallet-peek', '0px');
+    raise(1);
+    let last = '';
+    while (cards[0].element.style.transform) {
+      last = cards[0].element.style.transform;
+      frames(1);
+    }
+    expect(last).toMatch(/rotateX\((89\.[5-9]|90\.[0-5])/);
+  });
+
   it('puts a new card in its place at once', () => {
     const { engine, stage, size } = setup();
     const element = document.createElement('div');
@@ -229,6 +273,17 @@ describe('WalletEngine', () => {
     expect(jest.getTimerCount()).toBe(0);
   });
 
+  it('stops where it goes when reduced motion is turned on in mid flight', () => {
+    const prefer = preferReducedMotion(false);
+    const { stage, cards, raise } = setup();
+    raise(1);
+    frames(3);
+    prefer(true);
+    expect(stage).not.toHaveAttribute('data-moving');
+    expect(cards[1].element.style.transform).toBe('');
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
   it('stops when it is detached in mid flight', () => {
     const { detach, stage, raise } = setup();
     raise(1);
@@ -237,6 +292,136 @@ describe('WalletEngine', () => {
     expect(jest.getTimerCount()).toBe(0);
     expect(stage).not.toHaveAttribute('data-moving');
     expect(stage.style.marginBottom).toBe('');
+  });
+});
+
+describe('the page that follows', () => {
+  it.each([
+    ['smooth', false],
+    ['instant', true],
+  ])('goes to the resting place of the card, %s', (behavior, reduced) => {
+    preferReducedMotion(reduced);
+    const { engine, cards, raise } = setup();
+    const transforms: string[] = [];
+    const scroll = jest.fn();
+    cards.forEach(({ element }) => {
+      element.scrollIntoView = (options) => {
+        transforms.push(element.style.transform);
+        scroll(
+          cards.findIndex((card) => card.element === element),
+          options
+        );
+      };
+    });
+    raise(1);
+    expect(scroll).not.toHaveBeenCalled();
+    engine.remember(null, true);
+    raise(2);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll).toHaveBeenCalledWith(2, { block: 'nearest', inline: 'nearest', behavior });
+    expect(transforms).toEqual(['']);
+
+    // Back to the stack: the card that was out.
+    engine.remember(null, true);
+    cards.forEach(({ element }) => element.removeAttribute('data-out'));
+    engine.sync('stack', 'a');
+    expect(scroll).toHaveBeenLastCalledWith(2, expect.anything());
+
+    // Nothing changed, and what comes later is not of this hand.
+    engine.remember(null, true);
+    engine.sync('stack', 'a');
+    raise(0);
+    expect(scroll).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('sizes that change', () => {
+  let resize: () => void;
+  const watched = new Set<Element>();
+
+  beforeEach(() => {
+    watched.clear();
+    window.ResizeObserver = class {
+      constructor(callback: ResizeObserverCallback) {
+        resize = () => callback([], this as unknown as ResizeObserver);
+      }
+      observe = (element: Element) => void watched.add(element);
+      unobserve = (element: Element) => void watched.delete(element);
+      disconnect = () => watched.clear();
+    } as unknown as typeof ResizeObserver;
+  });
+  afterEach(() => {
+    delete (window as any).ResizeObserver;
+  });
+
+  function withDetails() {
+    const view = setup();
+    const details = document.createElement('div');
+    const content = document.createElement('div');
+    details.toggleAttribute('data-active', true);
+    details.append(content);
+    view.stage.append(details);
+    view.size(content, { offsetHeight: 60 });
+    const unregister = view.engine.registerDetails(details, content);
+    /** The details, and all that is around them, are this much taller. */
+    const grow = (by: number) => {
+      view.size(content, { offsetHeight: 60 + by });
+      view.size(view.root, { offsetHeight: 300 + by });
+      view.size(view.stage, { offsetHeight: 300 + by });
+    };
+    return { ...view, details, content, unregister, grow };
+  }
+
+  it('leaves details that grow at rest to the style sheet, and starts from there', () => {
+    const { stage, raise, grow, content, unregister } = withDetails();
+    expect(watched).toContain(content);
+    raise(1);
+    jest.runAllTimers();
+    grow(100);
+    resize();
+    expect(stage).not.toHaveAttribute('data-moving');
+    expect(jest.getTimerCount()).toBe(0);
+    raise(2); // 300px again, from 400
+    expect(stage.style.marginBottom).toBe('100.00px');
+    unregister();
+    expect(watched).not.toContain(content);
+  });
+
+  it('keeps its distance from places that move in mid flight, from the next frame', () => {
+    const still = withDetails();
+    const { stage, cards, raise, grow, size } = withDetails();
+    [still.raise, raise].forEach((run) => run(1));
+    frames(3);
+    expect(stage.style.height).toBe('300px');
+    grow(100);
+    size(cards[2].element, { offsetTop: 180 });
+    resize();
+    expect(stage.style.height).toBe('300px'); // not from the observer: it would loop
+    frames(1);
+    expect(stage.style.height).toBe('400px');
+    expect(stage.style.marginBottom).toBe(still.stage.style.marginBottom);
+    expect(cards[2].element.style.transform).toBe(still.cards[2].element.style.transform);
+    jest.runAllTimers();
+    expect(stage).not.toHaveAttribute('data-moving');
+  });
+
+  it('holds the stage at the height the browser gave it, not at a rounded one', () => {
+    const { stage, raise } = withDetails();
+    const sheet = document.createElement('style');
+    stage.className = 'stage';
+    sheet.textContent = '.stage { height: 300.4px }';
+    document.body.append(sheet);
+    raise(1);
+    expect(stage.style.height).toBe('300.4px');
+  });
+
+  it('reads the cards again when they change size', () => {
+    const { cards, raise, size } = withDetails();
+    raise(1);
+    jest.runAllTimers();
+    size(cards[1].element, { offsetHeight: 180 });
+    resize();
+    expect(cards[1].element.style.getPropertyValue('--wallet-item-height')).toBe('180px');
   });
 });
 
@@ -265,6 +450,26 @@ describe('device orientation', () => {
     engine.setGyroscope(false);
     turn(45, -25);
     expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('takes the way the phone is held after a turn of the screen as flat', () => {
+    const { engine, cards, raise, detach } = setup();
+    engine.setGyroscope(true);
+    raise(1);
+    jest.runAllTimers();
+    turn(45, 0);
+    turn(45, 25);
+    jest.runAllTimers();
+    expect(cards[1].card.style.transform).toContain('rotateY(9.0');
+    Object.defineProperty(window.screen, 'orientation', {
+      configurable: true,
+      value: { angle: 90 },
+    });
+    turn(5, -50);
+    jest.runAllTimers();
+    expect(cards[1].card.style.transform).toBe('');
+    delete (window.screen as any).orientation;
+    detach();
   });
 
   it('does not listen with reduced motion', () => {

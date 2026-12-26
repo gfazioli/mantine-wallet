@@ -100,7 +100,7 @@ interface WalletItem {
   height: number;
   angle: number;
   out: boolean;
-  /** Whether the card was there in the last layout: a new one has no way to come from */
+  /** Whether the card was there in the last layout */
   placed: boolean;
 }
 
@@ -118,7 +118,8 @@ export class WalletEngine {
   private root: HTMLElement | null = null;
   private stage: HTMLElement | null = null;
   private items = new Map<HTMLElement, WalletItem>();
-  private details = new Set<HTMLElement>();
+  /** Each with its content, which has its own height also while the grid holds the element */
+  private details = new Map<HTMLElement, HTMLElement>();
   private observer: ResizeObserver | null = null;
   private motion: MediaQueryList | null = null;
 
@@ -132,11 +133,13 @@ export class WalletEngine {
   private last = 0;
   private pose: string | null = null;
   private geometry = '';
-  private width = 0;
   private fullHeight = 0;
-  private stageHeight = 0;
+  /** Height of the stage as the browser has it: a rounded one would resize it by itself */
+  private pin = '';
   private grows = false;
   private hinted = false;
+  private follows = false;
+  private stale = false;
 
   private gyroscope = false;
   private permission: 'unknown' | 'asking' | 'granted' | 'denied' = 'unknown';
@@ -150,7 +153,7 @@ export class WalletEngine {
     if (typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(this.onResize);
       // Not the root: it changes on every frame of a move.
-      [stage, ...this.items.keys(), ...this.details].forEach((element) =>
+      [stage, ...this.items.keys(), ...this.details.values()].forEach((element) =>
         observer.observe(element)
       );
       this.observer = observer;
@@ -192,12 +195,12 @@ export class WalletEngine {
     };
   }
 
-  registerDetails(element: HTMLElement) {
-    this.details.add(element);
-    this.observer?.observe(element);
+  registerDetails(element: HTMLElement, content: HTMLElement) {
+    this.details.set(element, content);
+    this.observer?.observe(content);
     return () => {
       this.details.delete(element);
-      this.observer?.unobserve(element);
+      this.observer?.unobserve(content);
     };
   }
 
@@ -213,8 +216,12 @@ export class WalletEngine {
     return [...this.items.values()].find((item) => item.out);
   }
 
-  /** Call before a change of state: the pile may be raised by the pointer over its button. */
-  remember(pile: Element | null) {
+  /**
+   * Call before a change of state: the pile may be raised by the pointer over its button. With
+   * `follows` the page scrolls, if it has to, to the card that comes out or goes back.
+   */
+  remember(pile: Element | null, follows: boolean) {
+    this.follows = follows;
     this.hinted = Boolean(
       !this.moving && pile?.matches(':hover') && window.matchMedia?.('(hover: hover)').matches
     );
@@ -222,29 +229,30 @@ export class WalletEngine {
 
   /**
    * Call after every render. `pose` names what the wallet shows and `geometry` its sizes: a new pose
-   * is played, new sizes only snap, and the same ones cost nothing.
+   * is played, new sizes are only read, and the same ones cost nothing.
    */
   sync(pose: string, geometry: string) {
-    const posed = pose !== this.pose;
-    if (!posed && geometry === this.geometry) {
-      this.hinted = false;
-      return;
-    }
     const first = this.pose === null;
+    if (pose !== this.pose && !first) {
+      this.play();
+    } else if (first || geometry !== this.geometry) {
+      this.refresh();
+    }
     this.pose = pose;
     this.geometry = geometry;
-    this.layout(posed && !first);
+    this.hinted = false;
+    this.follows = false;
     this.updateGyroscope();
   }
 
   /** Reads the layout the style sheet has just made, with nothing of ours on it. */
   private measure(root: HTMLElement, stage: HTMLElement) {
     this.unpin(stage);
-    this.width = root.offsetWidth;
     this.fullHeight = root.offsetHeight;
-    this.stageHeight = stage.offsetHeight;
+    const computed = getComputedStyle(stage);
+    this.pin = `${parseFloat(computed.height) || stage.offsetHeight}px`;
     // From the computed style and not from the prop: it may be a rem, or a breakpoint's.
-    const peek = parseFloat(getComputedStyle(stage).getPropertyValue('--wallet-peek')) || 56;
+    const peek = parseFloat(computed.getPropertyValue('--wallet-peek'));
     // All the reads, then the writes, or each card would have the browser lay out the page again.
     const resized: WalletItem[] = [];
     this.items.forEach((item) => {
@@ -257,8 +265,13 @@ export class WalletEngine {
       item.top = item.element.offsetTop;
       item.out = item.element.hasAttribute('data-out');
       item.angle = leanFor(height, peek);
+      item.lean.to = item.element.hasAttribute('data-pile') ? 1 : 0;
+      if (!item.placed) {
+        item.placed = true;
+        item.lean.jump(item.lean.to);
+      }
     });
-    this.details.forEach((element) => {
+    this.details.forEach((_content, element) => {
       if (element.hasAttribute('data-active')) {
         // Where they are to fade once they have left the layout.
         const { offsetTop, offsetHeight } = element;
@@ -271,9 +284,26 @@ export class WalletEngine {
     );
   }
 
-  private layout(animate: boolean) {
-    const { root, stage, hinted } = this;
-    this.hinted = false;
+  /**
+   * New sizes, same pose. The springs hold distances from the resting places, so whatever moves
+   * keeps its distance and follows a place that has moved, with no delay.
+   */
+  private refresh() {
+    const { root, stage, fullHeight } = this;
+    this.stale = false;
+    if (root && stage) {
+      this.measure(root, stage);
+      this.height.x += this.fullHeight - fullHeight;
+      this.height.to = this.fullHeight;
+      if (this.moving) {
+        this.paint();
+      }
+    }
+  }
+
+  /** A new pose: every card starts from where it is. */
+  private play() {
+    const { root, stage } = this;
     if (!root || !stage) {
       return;
     }
@@ -281,28 +311,29 @@ export class WalletEngine {
     const wasOut = this.raised;
     const from = this.grows ? this.height.x : this.fullHeight;
     const before = new Map<WalletItem, number>();
-    this.items.forEach((item) => before.set(item, item.top + item.y.x));
+    this.items.forEach((item) => item.placed && before.set(item, item.top + item.y.x));
 
+    this.stale = false;
     this.measure(root, stage);
+    if (this.follows) {
+      this.follow(this.raised ?? wasOut);
+    }
 
     this.items.forEach((item) => {
       const { element, y, lean } = item;
-      const piled = element.hasAttribute('data-pile');
       const variable = (name: string) => Number(element.style.getPropertyValue(name)) || 0;
-      lean.to = piled ? 1 : 0;
-      if (!item.placed) {
-        item.placed = true;
-        lean.jump(lean.to);
-        return;
+      const start = before.get(item);
+      if (start === undefined) {
+        return; // a new card has no way to come from
       }
-      y.x = before.get(item)! - item.top;
-      if (hinted && lean.x === 1) {
+      y.x = start - item.top;
+      if (this.hinted && lean.x === 1) {
         lean.x = 1 - HINT / item.angle;
       }
       if (item.out) {
         y.set(140, 0.76);
         lean.set(150, 0.9);
-      } else if (piled) {
+      } else if (lean.to) {
         // The bottom of the pile lands first and the top last: that is what reads as falling.
         const late = Math.min(variable('--wallet-rank'), 5);
         y.set(185 - 20 * late, 0.84);
@@ -313,7 +344,7 @@ export class WalletEngine {
       }
     });
 
-    if (!animate || this.reduced) {
+    if (this.reduced) {
       this.rest();
       return;
     }
@@ -338,6 +369,18 @@ export class WalletEngine {
     this.wake();
   }
 
+  /** The browser would aim at where the transform has the card, so it has none for a moment. */
+  private follow(item: WalletItem | undefined) {
+    if (item) {
+      item.element.style.transform = '';
+      item.element.scrollIntoView?.({
+        block: 'nearest',
+        inline: 'nearest',
+        behavior: this.reduced ? 'instant' : 'smooth',
+      });
+    }
+  }
+
   /** -1 to 1 on both axes: from the pointer, a finger or the device. */
   tilt(x: number, y: number) {
     if (this.reduced || !this.raised) {
@@ -358,6 +401,9 @@ export class WalletEngine {
   private tick = (now: number) => {
     const dt = this.last ? Math.min((now - this.last) / 1000, 0.05) : 1 / 60;
     this.last = now;
+    if (this.stale) {
+      this.refresh();
+    }
 
     let travels = false;
     if (this.moving) {
@@ -396,7 +442,7 @@ export class WalletEngine {
     if (moving && this.grows) {
       // The grid keeps its new height, so nothing in it moves, and the margin gives the page the
       // height of this frame. The root's own style is never touched: it is the user's.
-      stage.style.height = `${this.stageHeight}px`;
+      stage.style.height = this.pin;
       stage.style.marginBottom = `${(this.height.x - this.fullHeight).toFixed(2)}px`;
     }
     this.items.forEach((item) => {
@@ -468,19 +514,15 @@ export class WalletEngine {
     this.settle();
   }
 
-  /** A new width snaps. The same width with a new height (details that load) glides. */
   private onResize = () => {
-    const { root, stage } = this;
-    if (!root || !stage || this.pose === null) {
+    if (this.pose === null) {
       return;
     }
-    if (root.offsetWidth !== this.width) {
-      this.layout(false);
-    } else if (
-      [...this.items.values()].some((item) => item.element.offsetHeight !== item.height) ||
-      (!this.moving && stage.offsetHeight !== this.stageHeight)
-    ) {
-      this.layout(true);
+    if (this.moving) {
+      // The stage is held at a height: a new one, set from here, would loop the observer.
+      this.stale = true;
+    } else {
+      this.refresh();
     }
   };
 

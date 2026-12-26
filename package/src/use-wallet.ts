@@ -44,6 +44,8 @@ export class WalletRemote {
 
   disconnect() {
     this.actions = null;
+    this.value = null;
+    this.view = 'stack';
   }
 
   select = (value: string) => this.actions?.select(value);

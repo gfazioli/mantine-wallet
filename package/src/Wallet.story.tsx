@@ -1,4 +1,4 @@
-import { Button, Modal, Text, TextInput } from '@mantine/core';
+import { Accordion, Button, Modal, Text, TextInput } from '@mantine/core';
 import React, { useState } from 'react';
 import { useWallet, Wallet, type WalletProps } from './index';
 
@@ -128,3 +128,24 @@ export const InModal = (props: WalletProps) => {
     </>
   );
 };
+
+export function DetailsThatGrow(props: WalletProps) {
+  return (
+    <div style={{ padding: 40 }}>
+      <Wallet {...props} defaultValue="0" w={340}>
+        {cards(4)}
+        <Wallet.Details>
+          <Accordion>
+            <Accordion.Item value="more">
+              <Accordion.Control>More</Accordion.Control>
+              <Accordion.Panel>
+                <div style={{ height: 240 }}>The pile and the page follow this panel.</div>
+              </Accordion.Panel>
+            </Accordion.Item>
+          </Accordion>
+        </Wallet.Details>
+      </Wallet>
+      <p>The page below</p>
+    </div>
+  );
+}

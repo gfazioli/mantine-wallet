@@ -68,7 +68,7 @@ At checkout one card pays, and it cannot be none. With `allowDeselect={false}` t
 
 <Demo data={demos.checkout} />
 
-A field in the details of another card would still be sent, and a required one would stop the form. Set `keepMounted={false}` on a `Wallet.Details` that holds fields, as above.
+A field in the details of another card would still be sent, and a required one would stop the form. Set `keepMounted={false}` on a `Wallet.Details` that holds fields, as above: they are in the page only while their card is the chosen one, the stack included. When a required field is empty and the stack is in view, the card comes out to show it.
 
 ## Passes
 
@@ -108,7 +108,7 @@ In a fixed height the details scroll, and the pile stays at the bottom. A `Walle
 
 <Demo data={demos.longDetails} />
 
-With no height set, the wallet grows and shrinks with what it shows, and the page below moves with it.
+With no height set, the wallet grows and shrinks with what it shows, and the page below moves with it. When a reader picks a card and its place is off the screen, the page scrolls to it. A change of `value` or the controller never scrolls the page.
 
 ## Controller
 
@@ -140,7 +140,7 @@ A card is never wider than its container, whatever `cardWidth` says.
 
 - The wallet is one tab stop. Arrows, Home and End move between the cards, and in a right-to-left page Left and Right swap.
 - Enter or Space takes a card out and puts it back. While a card is out, the arrows change it.
-- Escape puts the card back, from anywhere in the wallet. Inside a `Modal` it does only that, and the next Escape closes the modal.
+- Escape puts the card back, from anywhere in the wallet. Inside a `Modal` of Mantine 9.9.1 or later it does only that, and the next Escape closes the modal.
 - Each card has a button of its own beside its content, with the `label` as its name. It is a disclosure button, or a radio with `allowDeselect={false}`.
 - What a card holds cannot be reached until the card is out.
 - `getPileLabel` translates the name of the button on the pile.

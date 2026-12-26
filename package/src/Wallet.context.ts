@@ -29,8 +29,10 @@ export interface WalletContextValue {
   /** Id of the details on screen: what the card that is out controls */
   panel: string | undefined;
   setPanel: React.Dispatch<React.SetStateAction<string | undefined>>;
-  /** A click on a card */
-  press: (index: number) => void;
+  /** A click on a card, or the key that makes one */
+  press: (index: number, byKey: boolean) => void;
+  /** Brings out the chosen card: a field in its details stopped the form */
+  show: () => void;
   /** The control of a card took the focus */
   onControlFocus: (value: string) => void;
   onControlKeyDown: (event: React.KeyboardEvent, index: number) => void;
