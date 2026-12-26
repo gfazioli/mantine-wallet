@@ -214,8 +214,8 @@ export class WalletEngine {
 
   /** `scrollHeight` tells content that grew out of the box, the end of the last child one that shrank. */
   private extentOf(element: HTMLElement) {
-    const last = element.lastElementChild as HTMLElement | null;
-    return element.scrollHeight + (last ? last.offsetTop + last.offsetHeight : 0);
+    const last = element.lastElementChild as Partial<HTMLElement> | null; // an SVG has no offsets
+    return element.scrollHeight + (last?.offsetTop ?? 0) + (last?.offsetHeight ?? 0);
   }
 
   /** The grid holds the details at a height: what they hold may have changed since. */

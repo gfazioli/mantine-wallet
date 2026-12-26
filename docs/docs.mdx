@@ -82,7 +82,7 @@ The stub takes any content. Here is a real code from [Mantine QR Code](https://g
 
 ## Colors
 
-`color` takes a key of `theme.colors` or any CSS color. The fill and the color of the text both come from it: the lightness is moved until the text reads, and the hue stays. The light that crosses the card is tuned for the same contrast. With `autoContrast={false}` the text is always white, on a fill dark enough for it. Black text needs a color that Mantine can read, a theme key, a hex or an `rgb()`: with any other the text is white.
+`color` takes a key of `theme.colors` or any CSS color. The fill and the color of the text both come from it: the lightness is moved until the text reads, and the hue stays. The light that crosses the card is tuned for the same contrast. With `autoContrast={false}` the text is always white, on a fill dark enough for it. A CSS name such as `gold` and a CSS variable always get white text: for black text use a theme key, a hex or an `rgb()`.
 
 <Demo data={demos.colors} />
 
