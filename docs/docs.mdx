@@ -82,7 +82,7 @@ The stub takes any content. Here is a real code from [Mantine QR Code](https://g
 
 ## Colors
 
-`color` takes a key of `theme.colors` or any CSS color. The fill and the color of the text both come from it: the lightness is moved until the text reads, and the hue stays. The light that crosses the card is tuned for the same contrast. With `autoContrast={false}` the text is always white, on a fill dark enough for it.
+`color` takes a key of `theme.colors` or any CSS color. The fill and the color of the text both come from it: the lightness is moved until the text reads, and the hue stays. The light that crosses the card is tuned for the same contrast. With `autoContrast={false}` the text is always white, on a fill dark enough for it. Black text needs a color that Mantine can read, a theme key, a hex or an `rgb()`: with any other the text is white.
 
 <Demo data={demos.colors} />
 
@@ -98,7 +98,7 @@ Without `color` a card is a plain surface of your theme. While a card is out you
 
 ## Many cards
 
-The strips of the stack shrink to fit the height you set, down to 36px. A pile is never thicker than seven cards, however many there are:
+The strips of the stack shrink to fit the height you set, down to 36px. A pile is never thicker than 40px, however many there are:
 
 <Demo data={demos.manyCards} />
 
@@ -108,7 +108,7 @@ In a fixed height the details scroll, and the pile stays at the bottom. A `Walle
 
 <Demo data={demos.longDetails} />
 
-With no height set, the wallet grows and shrinks with what it shows, and the page below moves with it. When a reader picks a card and its place is off the screen, the page scrolls to it. A change of `value` or the controller never scrolls the page.
+With no height set, the wallet grows and shrinks with what it shows, and the page below moves with it. When a reader picks a card and its place is off the screen, the page scrolls to it. A change of `value` or the controller never scrolls the page. The scroll stops clear of the header of an `AppShell`; under a sticky header of your own, set `scroll-padding-top` on the page.
 
 ## Controller
 

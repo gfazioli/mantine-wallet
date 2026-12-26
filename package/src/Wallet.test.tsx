@@ -113,13 +113,14 @@ describe('what is on the page', () => {
 
   it('writes the responsive props in media queries, and nothing else', () => {
     const { container } = render(
-      <Wallet cardWidth={{ base: 240, md: 400 }} peek="4rem">
+      <Wallet cardWidth={{ base: 240, md: 400 }} ratio={{ md: 1 }} peek="4rem">
         {cards()}
       </Wallet>
     );
     const css = [...container.querySelectorAll('style')].map((el) => el.innerHTML).join('');
     expect(css).toMatch(/--wallet-card-width:\s*calc\(15rem/);
     expect(css).toMatch(/@media[^{]*min-width[^{]*\{[^}]*--wallet-card-width:\s*calc\(25rem/);
+    expect(css).toMatch(/--wallet-ratio:\s*1\.586/); // no base: the default
     expect(css).toMatch(/--wallet-peek:\s*4rem|--wallet-peek:\s*calc\(4rem/);
   });
 
@@ -143,6 +144,7 @@ describe('what is on the page', () => {
       <Wallet>
         <Wallet.Pass value="a" label="Card a" stub="Stub" stubSize={120} perforation="holes" />
         <Wallet.Pass value="b" label="Card b" notch={false} perforation={false} />
+        <Wallet.Pass value="c" label="Card c" notch={16} />
       </Wallet>
     );
     expect(item('a')).toHaveAttribute('data-perforation', 'holes');
@@ -151,6 +153,10 @@ describe('what is on the page', () => {
     expect(screen.getByText('Stub')).toHaveClass('mantine-Wallet-stub');
     expect(item('b')).not.toHaveAttribute('data-perforation');
     expect(item('b')).not.toHaveAttribute('data-notch');
+    // A tear line by default, also with nothing below it.
+    expect(item('c')).toHaveAttribute('data-perforation', 'dashed');
+    expect(item('c').style.getPropertyValue('--wallet-notch')).toContain('1rem');
+    expect(document.querySelectorAll('.mantine-Wallet-stub')).toHaveLength(3);
   });
 
   it('renders no sheen without `withSheen`', () => {
@@ -686,6 +692,36 @@ describe('the page', () => {
     expect(scroll).toHaveBeenCalledTimes(1);
   });
 
+  it('forgets a hand that was refused', () => {
+    let wallet!: WalletController;
+    let refuse = true;
+    function Demo() {
+      const [value, setValue] = useState<string | null>(null);
+      wallet = useWallet();
+      return (
+        <Wallet
+          controller={wallet}
+          value={value}
+          onChange={(next) => (refuse ? undefined : setValue(next))}
+        >
+          {cards()}
+        </Wallet>
+      );
+    }
+    render(<Demo />);
+    fireEvent.click(control('b'));
+    refuse = false;
+    act(() => wallet.select('b'));
+    expect(out()).toBe('b');
+    refuse = true;
+    act(() => control('b').focus());
+    key('Escape');
+    refuse = false;
+    fireEvent.click(pile()!, { detail: 1 });
+    expect(out()).toBeNull();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
   it('stays where it is when nobody touched the wallet', () => {
     let wallet!: WalletController;
     function Demo({ value }: { value?: string }) {
@@ -707,16 +743,17 @@ describe('the page', () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 
-  it('follows the focus in the stack, and not that of a card that moves', () => {
+  it('follows the focus in the stack', () => {
     render(<Wallet>{cards()}</Wallet>);
+    act(() => control('a').focus());
     const focus = jest.spyOn(HTMLElement.prototype, 'focus');
     key('ArrowDown');
-    act(() => control('a').focus());
-    key('ArrowDown');
-    expect(focus).toHaveBeenLastCalledWith({ preventScroll: false });
+    expect(out()).toBeNull();
+    expect(scroll.mock.calls).toEqual([['Card b']]);
     fireEvent.click(control('b'));
     key('ArrowDown');
-    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    expect(scroll.mock.calls).toEqual([['Card b'], ['Card b'], ['Card c']]); // once for each
+    focus.mock.calls.forEach((call) => expect(call).toEqual([{ preventScroll: true }]));
     focus.mockRestore();
   });
 });

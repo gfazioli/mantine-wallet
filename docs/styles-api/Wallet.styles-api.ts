@@ -50,6 +50,11 @@ export const WalletStylesApi: StylesApiData<WalletFactory> = {
       condition: 'The card is chosen and the stack is shown, with `allowDeselect={false}`',
     },
     {
+      modifier: 'data-raised',
+      selector: 'shadow',
+      condition: 'The second shadow, seen under the card that is out',
+    },
+    {
       modifier: 'data-disabled',
       selector: 'item',
       condition: '`disabled` is set on Wallet.Card or Wallet.Pass',
