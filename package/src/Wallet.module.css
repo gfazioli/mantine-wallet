@@ -161,21 +161,22 @@
 }
 
 /* With relative colors the lightness is capped, or floored, and hue and chroma stay: deep, never
-   muddy, and a shade that is dark already is left as it is. */
-@supports (color: oklch(from red calc(l - 0.1) c h)) {
+   muddy, and a shade that is dark already is left as it is. In oklab and not in oklch: Chrome 159
+   has no hue for a color close to gray and paints it as red, so that a gray card turned brown. */
+@supports (color: oklab(from red calc(l - 0.1) a b)) {
   .item:where([data-tone='dark']) {
     --wallet-fill: linear-gradient(
       155deg,
-      oklch(from var(--wallet-color) min(l, 0.44) c h / 1),
-      oklch(from var(--wallet-color) calc(min(l, 0.44) - 0.1) c h / 1)
+      oklab(from var(--wallet-color) min(l, 0.44) a b / 1),
+      oklab(from var(--wallet-color) calc(min(l, 0.44) - 0.1) a b / 1)
     );
   }
 
   .item:where([data-tone='light']) {
     --wallet-fill: linear-gradient(
       155deg,
-      oklch(from var(--wallet-color) calc(max(l, 0.66) + 0.05) c h / 1),
-      oklch(from var(--wallet-color) max(l, 0.66) c h / 1)
+      oklab(from var(--wallet-color) calc(max(l, 0.66) + 0.05) a b / 1),
+      oklab(from var(--wallet-color) max(l, 0.66) a b / 1)
     );
   }
 }

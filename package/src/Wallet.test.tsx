@@ -4,6 +4,8 @@ import React, { createRef, StrictMode, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { hydrateRoot } from 'react-dom/client';
 import { useWallet, Wallet, type WalletController, type WalletProps } from './index';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 // jest-axe has no types of its own
 // oxlint-disable-next-line typescript/no-require-imports
@@ -1005,5 +1007,12 @@ describe('lifecycle', () => {
     act(() => root.unmount());
     container.remove();
     error.mockRestore();
+  });
+
+  it('never takes the hue out of a color', () => {
+    // Chrome 159 loses the hue of a gray in a relative oklch, and the card turned brown.
+    const css = readFileSync(join(__dirname, 'Wallet.module.css'), 'utf8');
+    expect(css).toMatch(/oklab\(from var\(--wallet-color\)/);
+    expect(css).not.toMatch(/(oklch|lch|hsl|hwb)\(\s*from/);
   });
 });
