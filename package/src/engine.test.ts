@@ -20,12 +20,13 @@ function setup(count = 3) {
   const cards = Array.from({ length: count }, (_, index) => {
     const element = document.createElement('div');
     const card = document.createElement('div');
+    const shadow = document.createElement('div');
     const sheen = document.createElement('div');
     element.style.setProperty('--wallet-index', String(index));
     size(element, { offsetTop: index * 56, offsetHeight: 200 });
     stage.append(element);
-    const unregister = engine.register(element, card, { current: sheen });
-    return { element, card, sheen, unregister };
+    const unregister = engine.register(element, [card, shadow], { current: sheen });
+    return { element, card, shadow, sheen, unregister };
   });
   const detach = engine.attach(root, stage);
   engine.sync('stack', 'a');
@@ -241,7 +242,7 @@ describe('WalletEngine', () => {
     const element = document.createElement('div');
     size(element, { offsetTop: 168, offsetHeight: 200 });
     stage.append(element);
-    engine.register(element, document.createElement('div'), { current: null });
+    engine.register(element, [document.createElement('div')], { current: null });
     engine.sync('stack of four', 'a');
     expect(element.style.transform).toBe('translate3d(0, 0.00px, 0)');
     jest.runAllTimers();
@@ -263,11 +264,14 @@ describe('WalletEngine', () => {
     expect(x).toBeCloseTo(9, 1);
     expect(y).toBeCloseTo(9, 1);
     expect(cards[1].sheen.style.transform).toMatch(/^translate3d/);
+    expect(cards[1].shadow.style.transform).toBe(cards[1].card.style.transform);
     expect(cards[0].card.style.transform).toBe('');
+    expect(cards[0].shadow.style.transform).toBe('');
 
     engine.tilt(0, 0);
     jest.runAllTimers();
     expect(cards[1].card.style.transform).toBe('');
+    expect(cards[1].shadow.style.transform).toBe('');
     expect(jest.getTimerCount()).toBe(0);
   });
 
