@@ -61,6 +61,10 @@ The `next.config.mjs` dynamically sets `basePath` from the repository field in `
 - `leanFor` in `engine.ts` and `--_lean` in the style sheet are one formula written twice: change both. So are `HINT` and `--_hint`, `PERSPECTIVE` and `--_perspective`.
 - `readChildren` reads a card by its props (`value` and `label`), never by its type: a wrapper and a server component have another type.
 - "Chosen" (`chosen`) and "out" (`out`) are two things: with `allowDeselect={false}` the stack shows a chosen card.
+- The springs hold distances from the resting places, never positions: when a size changes in mid flight the places move and the distances stay.
+- While the height changes the stage is held at its final height (a flex or grid parent would squeeze it), so the observer watches the content of the details, and sets nothing from its callback in mid flight: that loops it.
+- `keepMounted={false}` follows the chosen card, not the one that is out: with `allowDeselect={false}` the fields of the choice must stay in the form while the stack is shown.
+- Only a hand (a click, a key) makes the page scroll to a card, never a change of `value` or the controller.
 - The button of a card is beside its content, never around it: a card holds buttons and links.
 - The tone (`data-tone`) must not depend on the color scheme, which the server does not know: the style sheet moves the lightness of the fill until the text reads.
 - `overflow: hidden` or `filter` on `.item` would cut the focus ring and the shadow, and repaint them at every frame of the tilt.

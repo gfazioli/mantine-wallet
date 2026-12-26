@@ -47,6 +47,8 @@ const out = () =>
     .querySelector('.mantine-Wallet-item[data-out] .mantine-Wallet-control')
     ?.getAttribute('aria-label')
     ?.replace('Card ', '') ?? null;
+const detailsOf = (text: string) =>
+  screen.getByText(text).closest<HTMLElement>('.mantine-Wallet-details')!;
 const settle = () => act(() => void jest.advanceTimersByTime(4000));
 const key = (name: string, init = {}) =>
   fireEvent.keyDown(document.activeElement!, { key: name, ...init });
@@ -95,6 +97,18 @@ describe('what is on the page', () => {
     expect(card.current!.querySelector('.face')).toBeInTheDocument();
     expect(card.current!.querySelector('.mantine-Wallet-content')).toHaveStyle({ opacity: 0.5 });
     expect(details.current).toHaveAttribute('id', 'panel');
+  });
+
+  it('writes the space, the radius and the shadow of the theme', () => {
+    render(
+      <Wallet gap="xl" radius="md" shadow="lg" data-testid="root">
+        {cards()}
+      </Wallet>
+    );
+    const { style } = screen.getByTestId('root');
+    expect(style.getPropertyValue('--wallet-gap')).toBe('var(--mantine-spacing-xl)');
+    expect(style.getPropertyValue('--wallet-radius')).toBe('var(--mantine-radius-md)');
+    expect(style.getPropertyValue('--wallet-shadow')).toBe('var(--mantine-shadow-lg)');
   });
 
   it('writes the responsive props in media queries, and nothing else', () => {
@@ -473,6 +487,19 @@ describe('form', () => {
     expect(data()).toEqual([]);
   });
 
+  it('sends it with a form it is not in', () => {
+    render(
+      <>
+        <form id="far" data-testid="form" />
+        <Wallet name="method" form="far" defaultValue="b">
+          {cards()}
+        </Wallet>
+      </>
+    );
+    const data = new FormData(screen.getByTestId<HTMLFormElement>('form'));
+    expect(data.get('method')).toBe('b');
+  });
+
   it('never submits it', () => {
     const onSubmit = jest.fn((event) => event.preventDefault());
     render(
@@ -500,15 +527,15 @@ describe('Wallet.Details', () => {
 
   it('belong to the card that is out', () => {
     render(details());
-    const own = screen.getByText('Of a');
+    const own = detailsOf('Of a');
     expect(own).not.toHaveAttribute('inert');
     expect(own).toHaveAttribute('aria-labelledby', control('a').id);
-    expect(screen.getByText('Of all')).toHaveAttribute('inert'); // the card has its own
+    expect(detailsOf('Of all')).toHaveAttribute('inert'); // the card has its own
     expect(document.getElementById(control('a').getAttribute('aria-controls')!)).not.toBeNull();
     fireEvent.click(control('b'));
     expect(own).toHaveAttribute('inert');
     fireEvent.click(control('c'));
-    const shared = screen.getByText('Of all');
+    const shared = detailsOf('Of all');
     expect(shared).not.toHaveAttribute('inert');
     expect(shared).toHaveAttribute('aria-labelledby', control('c').id);
     expect(control('c')).toHaveAttribute('aria-controls', shared.id);
@@ -522,6 +549,105 @@ describe('Wallet.Details', () => {
     expect(document.querySelector('[name="code"]')).toBeNull();
     fireEvent.click(control('b'));
     expect(document.querySelector('[name="code"]')).not.toBeNull();
+    fireEvent.click(control('b'));
+    expect(document.querySelector('[name="code"]')).toBeNull();
+  });
+
+  const checkout = (props: Partial<WalletProps> = {}) => (
+    <form data-testid="form">
+      <Wallet name="method" allowDeselect={false} defaultValue="a" {...props}>
+        {cards()}
+        <Wallet.Details value="a" keepMounted={false}>
+          <input name="code" aria-label="Code" required />
+        </Wallet.Details>
+      </Wallet>
+    </form>
+  );
+  const field = () => document.querySelector<HTMLInputElement>('[name="code"]');
+
+  it('keep the fields of the choice while the stack is shown', () => {
+    render(checkout());
+    fireEvent.change(field()!, { target: { value: '123' } });
+    fireEvent.click(pile()!);
+    expect(out()).toBeNull();
+    expect(field()!.closest('.mantine-Wallet-details')).toHaveAttribute('inert');
+    const data = new FormData(screen.getByTestId<HTMLFormElement>('form'));
+    expect([...data.entries()].sort()).toEqual([
+      ['code', '123'],
+      ['method', 'a'],
+    ]);
+    fireEvent.click(control('b'));
+    expect(field()).toBeNull();
+  });
+
+  it('come out with their card when a field in them stops the form', () => {
+    render(checkout({ defaultView: 'stack' }));
+    expect(out()).toBeNull();
+    act(() => void screen.getByTestId<HTMLFormElement>('form').checkValidity());
+    expect(out()).toBe('a');
+    expect(field()!.closest('.mantine-Wallet-details')).not.toHaveAttribute('inert');
+    act(() => void screen.getByTestId<HTMLFormElement>('form').checkValidity());
+    expect(out()).toBe('a');
+  });
+});
+
+describe('the page', () => {
+  const scroll = jest.fn();
+  beforeEach(() => {
+    scroll.mockClear();
+    Element.prototype.scrollIntoView = function scrollIntoView() {
+      scroll(this.querySelector('.mantine-Wallet-control')!.getAttribute('aria-label'));
+    };
+  });
+  afterEach(() => {
+    delete (Element.prototype as any).scrollIntoView;
+  });
+
+  it('follows the card a hand picks, and the one a key puts back', () => {
+    render(<Wallet>{cards()}</Wallet>);
+    fireEvent.click(control('c'), { detail: 1 });
+    expect(scroll).toHaveBeenLastCalledWith('Card c');
+    key('ArrowDown');
+    expect(scroll).toHaveBeenLastCalledWith('Card d');
+    fireEvent.click(pile()!, { detail: 1 }); // the pointer: the reader looks at the stack
+    expect(scroll).toHaveBeenCalledTimes(2);
+    fireEvent.click(control('b'), { detail: 1 });
+    key('Escape');
+    fireEvent.click(control('b'), { detail: 0 });
+    fireEvent.click(pile()!, { detail: 0 });
+    expect(scroll).toHaveBeenCalledTimes(6);
+  });
+
+  it('stays where it is when nobody touched the wallet', () => {
+    let wallet!: WalletController;
+    function Demo({ value }: { value?: string }) {
+      wallet = useWallet();
+      return (
+        <Wallet controller={wallet} value={value}>
+          {cards()}
+        </Wallet>
+      );
+    }
+    const { update } = render(<Demo />);
+    act(() => wallet.select('c'));
+    expect(out()).toBe('c');
+    act(() => wallet.showStack());
+    update(<Demo value="d" />);
+    expect(out()).toBe('d');
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('follows the focus in the stack, and not that of a card that moves', () => {
+    render(<Wallet>{cards()}</Wallet>);
+    const focus = jest.spyOn(HTMLElement.prototype, 'focus');
+    key('ArrowDown');
+    act(() => control('a').focus());
+    key('ArrowDown');
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: false });
+    fireEvent.click(control('b'));
+    key('ArrowDown');
+    expect(focus).toHaveBeenLastCalledWith({ preventScroll: true });
+    focus.mockRestore();
   });
 });
 
@@ -613,6 +739,13 @@ describe('cards that come and go', () => {
     expect(out()).toBe('d');
     expect(screen.getByText('Outside')).toHaveFocus();
   });
+
+  it('gives the focus of a card that removes itself to another one', () => {
+    const { update } = render(<Wallet defaultValue="b">{cards()}</Wallet>);
+    act(() => screen.getByText('Inside b').focus());
+    update(<Wallet defaultValue="b">{cards(['a', 'c'])}</Wallet>);
+    expect(control('a')).toHaveFocus();
+  });
 });
 
 describe('useWallet', () => {
@@ -643,8 +776,11 @@ describe('useWallet', () => {
     expect(run(wallet.previous)).toEqual(['d', 'card']);
     expect(run(() => wallet.select('b'))).toEqual(['d', 'card']);
     expect(run(() => wallet.select('nothing'))).toEqual(['d', 'card']);
+    onChange.mockClear();
     update(<Demo mounted={false} />);
     expect(() => wallet.next()).not.toThrow();
+    expect(onChange).not.toHaveBeenCalled();
+    expect([wallet.value, wallet.view]).toEqual([null, 'stack']);
     expect(seen.size).toBe(1);
   });
 });
@@ -695,7 +831,9 @@ describe('lifecycle', () => {
     expect(item('a').querySelector<HTMLElement>('.mantine-Wallet-card')!.style.transform).toMatch(
       /rotateY/
     );
-    fireEvent.pointerLeave(item('a'));
+    fireEvent.pointerCancel(item('a')); // a finger that scrolls the page
+    settle();
+    expect(item('a').querySelector<HTMLElement>('.mantine-Wallet-card')!.style.transform).toBe('');
   });
 
   it('works in StrictMode', () => {

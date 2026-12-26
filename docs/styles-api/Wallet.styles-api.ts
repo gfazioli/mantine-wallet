@@ -4,7 +4,8 @@ import type { StylesApiData } from '../components/styles-api.types';
 export const WalletStylesApi: StylesApiData<WalletFactory> = {
   selectors: {
     root: 'Root element, the container the cards are sized on',
-    stage: 'The grid that lays out the stack, the card that is out, its details and the pile',
+    stage:
+      "The grid that lays out the stack, the card that is out, its details and the pile. Its height and its bottom margin are the wallet's while the cards move, so size the root",
     item: "Wallet.Card and Wallet.Pass root: its place in the wallet. Its transform is the wallet's, so style the card or the face",
     shadow: 'Shadow of a card. There are two, and the second fades in under the card that is out',
     control: 'The button of a card: it takes the focus and draws the focus ring',
@@ -15,7 +16,8 @@ export const WalletStylesApi: StylesApiData<WalletFactory> = {
     content: 'What the card holds',
     stub: 'What lies below the tear line of a Wallet.Pass',
     check: 'Mark of the chosen card, seen in the stack',
-    details: 'Wallet.Details root',
+    details: 'Wallet.Details root, which scrolls in a fixed height',
+    detailsContent: 'What Wallet.Details holds, as tall as it needs',
     pile: 'The button that covers the pile and shows the stack again',
   },
 

@@ -150,7 +150,7 @@ function Item({
         return; // someone is copying a code
       }
     }
-    ctx.press(index);
+    ctx.press(index, event.detail === 0);
     control.current!.focus({ preventScroll: true });
   };
 

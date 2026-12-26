@@ -330,12 +330,13 @@ export const Wallet = factory<WalletFactory>((_props) => {
     }
   };
 
-  const pick = (index: number) => {
+  // `follows`: a card that a hand picks must not come out where the page does not show it.
+  const pick = (index: number, follows = false) => {
     const entry = entries[index];
     if (!entry || entry.disabled) {
       return;
     }
-    engine.remember(pile.current);
+    engine.remember(pile.current, follows);
     engine.askGyroscope();
     if (out < 0) {
       setState({ view: 'stack', asked: entry.value });
@@ -343,11 +344,11 @@ export const Wallet = factory<WalletFactory>((_props) => {
     commit(entry.value);
   };
 
-  const showStack = () => {
+  const showStack = (follows = false) => {
     if (out < 0) {
       return;
     }
-    engine.remember(pile.current);
+    engine.remember(pile.current, follows);
     if (allowDeselect) {
       commit(null);
     } else {
@@ -355,13 +356,13 @@ export const Wallet = factory<WalletFactory>((_props) => {
     }
   };
 
-  const focusControl = (index: number) =>
-    stage.current
-      ?.querySelector<HTMLElement>(`[id="${id}-${index}"]`)
-      ?.focus({ preventScroll: true });
+  /** `preventScroll` for a card that moves: the browser would aim at where it is now. */
+  const focusControl = (index: number, preventScroll = true) =>
+    stage.current?.querySelector<HTMLElement>(`[id="${id}-${index}"]`)?.focus({ preventScroll });
 
-  const putBack = () => {
-    showStack();
+  // With a key the page follows the focus, with the pointer it stays with the reader.
+  const putBack = (byKey: boolean) => {
+    showStack(byKey);
     focusControl(out);
   };
 
@@ -386,12 +387,12 @@ export const Wallet = factory<WalletFactory>((_props) => {
       return;
     }
     if (out >= 0) {
-      pick(target);
+      pick(target, true);
     } else if (!allowDeselect) {
       setState(STACK);
       commit(entries[target].value);
     }
-    focusControl(target);
+    focusControl(target, out >= 0);
   };
 
   // Focus that sits in what leaves the screen would fall to the page: the card that went back
@@ -413,7 +414,8 @@ export const Wallet = factory<WalletFactory>((_props) => {
     if (left !== null && left !== outValue && inside.current) {
       const active = (stage.current!.getRootNode() as Document | ShadowRoot).activeElement;
       if (!active || !stage.current!.contains(active) || active.closest('[inert]')) {
-        focusControl(entries.findIndex((entry) => entry.value === left));
+        const back = entries.findIndex((entry) => entry.value === left);
+        focusControl(back >= 0 ? back : tabStop);
       }
     }
   });
@@ -425,7 +427,7 @@ export const Wallet = factory<WalletFactory>((_props) => {
         select: (selected) => pick(entries.findIndex((entry) => entry.value === selected)),
         next: () => pick(stepFrom(entries, chosen, 1)),
         previous: () => pick(stepFrom(entries, chosen >= 0 ? chosen : entries.length, -1)),
-        showStack,
+        showStack: () => showStack(),
       },
       chosenValue,
       out >= 0 ? 'card' : 'stack'
@@ -437,7 +439,7 @@ export const Wallet = factory<WalletFactory>((_props) => {
     onKeyDown?.(event);
     if (event.key === 'Escape' && !event.defaultPrevented && out >= 0 && isOwnEscape(event)) {
       event.preventDefault();
-      putBack();
+      putBack(true);
     }
   };
 
@@ -457,7 +459,8 @@ export const Wallet = factory<WalletFactory>((_props) => {
         autoContrast,
         panel,
         setPanel,
-        press: (index) => (index === out ? showStack() : pick(index)),
+        press: (index, byKey) => (index === out ? showStack(byKey) : pick(index, true)),
+        show: () => pick(chosen, true),
         onControlFocus: setFocused,
         onControlKeyDown: handleControlKeyDown,
       }}
@@ -511,7 +514,7 @@ export const Wallet = factory<WalletFactory>((_props) => {
               // Safari's Tab skips a plain button.
               tabIndex={0}
               aria-label={getPileLabel(entries.length)}
-              onClick={putBack}
+              onClick={(event) => putBack(event.detail === 0)}
             />
           )}
         </div>
