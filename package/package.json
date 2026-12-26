@@ -1,6 +1,6 @@
 {
   "name": "@gfazioli/mantine-wallet",
-  "version": "0.9.3",
+  "version": "1.0.0",
   "description": "A stack of cards and passes: the one you pick rises, tilts and catches the light while the rest fall into a pile.",
   "homepage": "https://gfazioli.github.io/mantine-wallet/",
   "packageManager": "yarn@4.0.1",
