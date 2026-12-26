@@ -14,6 +14,8 @@ export interface WalletContextValue {
   /** Prefix of the ids of the cards and of the details */
   id: string;
   entries: WalletEntry[];
+  /** Values of the cards that have details of their own */
+  detailed: string[];
   /** Index of the card that is out, -1 when the wallet shows the stack */
   out: number;
   /** Index of the chosen card, -1 when there is none */

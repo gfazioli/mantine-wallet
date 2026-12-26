@@ -82,7 +82,7 @@ function Item({
   value,
   label,
   color,
-  disabled,
+  disabled: ownDisabled,
   padding,
   artwork,
   children,
@@ -109,6 +109,15 @@ function Item({
   const card = useRef<HTMLDivElement>(null);
   const sheen = useRef<HTMLDivElement>(null);
 
+  // The root reads it for the arrows and the controller, so what it read is what counts.
+  const { disabled } = ctx.entries[index];
+  if (process.env.NODE_ENV !== 'production' && ownDisabled && !disabled) {
+    // oxlint-disable-next-line no-console
+    console.error(
+      `[@gfazioli/mantine-wallet] "${label}" is disabled inside a wrapper: set disabled on the child of Wallet.`
+    );
+  }
+
   const out = ctx.out === index;
   const piled = ctx.out >= 0 && !out;
   const chosen = ctx.chosen === index;
@@ -121,10 +130,7 @@ function Item({
         ? 'light'
         : 'dark';
 
-  useIsomorphicEffect(
-    () => engine.register(element.current!, card.current!, sheen.current),
-    [engine, ctx.withSheen]
-  );
+  useIsomorphicEffect(() => engine.register(element.current!, card.current!, sheen), [engine]);
 
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
     onClick?.(event);
@@ -194,7 +200,7 @@ function Item({
       <div {...getStyles('shadow', part)} />
       <div {...getStyles('shadow', part)} data-raised />
       <button
-        {...getStyles('control', part)}
+        {...getStyles('control', { ...part, focusable: true })}
         ref={control}
         type="button"
         id={`${ctx.id}-${index}`}

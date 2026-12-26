@@ -17,7 +17,7 @@ import {
   type StyleProp,
   type StylesApiProps,
 } from '@mantine/core';
-import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
+import { useIsomorphicEffect, useMergedRef, useUncontrolled } from '@mantine/hooks';
 import React, { Children, Fragment, isValidElement, useId, useMemo, useRef, useState } from 'react';
 import { WalletEngine } from './engine';
 import { WalletRemote, type WalletController, type WalletView } from './use-wallet';
@@ -175,6 +175,7 @@ function readChildren(children: React.ReactNode) {
   const entries: WalletEntry[] = [];
   const cards: React.ReactNode[] = [];
   const rest: React.ReactNode[] = [];
+  const detailed: string[] = [];
   flatten(children).forEach(([key, child]) => {
     // By its props and not by its type: a server component's child has a lazy type, and a wrapper
     // has its own. Details have a value and no label.
@@ -183,6 +184,9 @@ function readChildren(children: React.ReactNode) {
       : null;
     if (card?.value === undefined || card.label === undefined) {
       rest.push(<Fragment key={key}>{child}</Fragment>);
+      if (card?.value !== undefined) {
+        detailed.push(card.value);
+      }
       return;
     }
     cards.push(
@@ -192,7 +196,7 @@ function readChildren(children: React.ReactNode) {
     );
     entries.push({ value: card.value, disabled: Boolean(card.disabled) });
   });
-  return { entries, cards, rest };
+  return { entries, cards, rest, detailed };
 }
 
 /** The first card that can be picked from `from`, by steps of `by` and round the end; -1 if none can. */
@@ -286,13 +290,16 @@ export const Wallet = factory<WalletFactory>((_props) => {
   const stage = useRef<HTMLDivElement>(null);
   const pile = useRef<HTMLButtonElement>(null);
 
-  const { entries, cards, rest } = useMemo(() => readChildren(children), [children]);
+  const { entries, cards, rest, detailed } = useMemo(() => readChildren(children), [children]);
 
   // What is chosen and what is out are two things: with `allowDeselect={false}` the stack is shown
   // again and the choice stays.
-  const controlled = value !== undefined;
-  const [own, setOwn] = useState<string | null>(defaultValue ?? null);
-  const current = controlled ? value : own;
+  const [current, setCurrent] = useUncontrolled<string | null>({
+    value,
+    defaultValue,
+    finalValue: null,
+    onChange,
+  });
   const [state, setState] = useState<ViewState>(
     current !== null && defaultView === 'card' ? CARD : STACK
   );
@@ -308,6 +315,8 @@ export const Wallet = factory<WalletFactory>((_props) => {
 
   const chosen = entries.findIndex((entry) => entry.value === current);
   const out = allowDeselect || next.view === 'card' ? chosen : -1;
+  const chosenValue = entries[chosen]?.value ?? null;
+  const outValue = entries[out]?.value ?? null;
   const [focused, setFocused] = useState<string | null>(null);
   const [panel, setPanel] = useState<string>();
   const lastFocused = entries.findIndex((entry) => entry.value === focused && !entry.disabled);
@@ -317,10 +326,7 @@ export const Wallet = factory<WalletFactory>((_props) => {
 
   const commit = (committed: string | null) => {
     if (committed !== current) {
-      if (!controlled) {
-        setOwn(committed);
-      }
-      onChange?.(committed);
+      setCurrent(committed);
     }
   };
 
@@ -392,7 +398,6 @@ export const Wallet = factory<WalletFactory>((_props) => {
   // takes it. `inside` tells it from focus that was never here.
   const inside = useRef(false);
   const previousOut = useRef<string | null>(null);
-  const outValue = out >= 0 ? entries[out].value : null;
 
   useIsomorphicEffect(() => engine.attach(root.current!, stage.current!), [engine]);
   useIsomorphicEffect(() => engine.setGyroscope(gyroscopeEnabled), [engine, gyroscopeEnabled]);
@@ -401,8 +406,7 @@ export const Wallet = factory<WalletFactory>((_props) => {
   useIsomorphicEffect(() => {
     engine.sync(
       JSON.stringify([outValue, entries.map((entry) => entry.value)]),
-      // withSheen too: the cards register again with it.
-      JSON.stringify([cardWidth, ratio, stackOffset, pileOffset, peek, gap, withSheen])
+      JSON.stringify([cardWidth, ratio, stackOffset, pileOffset, peek, gap])
     );
     const left = previousOut.current;
     previousOut.current = outValue;
@@ -414,7 +418,7 @@ export const Wallet = factory<WalletFactory>((_props) => {
     }
   });
 
-  const remote = controller as WalletRemote | undefined;
+  const remote = controller as unknown as WalletRemote | undefined; // its type allows no other
   useIsomorphicEffect(() => {
     remote?.connect(
       {
@@ -423,7 +427,7 @@ export const Wallet = factory<WalletFactory>((_props) => {
         previous: () => pick(stepFrom(entries, chosen >= 0 ? chosen : entries.length, -1)),
         showStack,
       },
-      chosen >= 0 ? current : null,
+      chosenValue,
       out >= 0 ? 'card' : 'stack'
     );
   });
@@ -444,6 +448,7 @@ export const Wallet = factory<WalletFactory>((_props) => {
         engine,
         id,
         entries,
+        detailed,
         out,
         chosen,
         tabStop,
@@ -489,7 +494,7 @@ export const Wallet = factory<WalletFactory>((_props) => {
           {...getStyles('stage', {
             style: {
               '--wallet-count': entries.length,
-              '--wallet-strips': Math.max(1, entries.length - 1),
+              '--wallet-strips': entries.length - 1,
             } as React.CSSProperties,
           })}
           ref={stage}
@@ -500,7 +505,7 @@ export const Wallet = factory<WalletFactory>((_props) => {
           {rest}
           {out >= 0 && entries.length > 1 && (
             <button
-              {...getStyles('pile')}
+              {...getStyles('pile', { focusable: true })}
               ref={pile}
               type="button"
               // Safari's Tab skips a plain button.
@@ -510,8 +515,8 @@ export const Wallet = factory<WalletFactory>((_props) => {
             />
           )}
         </div>
-        {name !== undefined && chosen >= 0 && current !== null && (
-          <input type="hidden" name={name} form={form} value={current} />
+        {name !== undefined && chosenValue !== null && (
+          <input type="hidden" name={name} form={form} value={chosenValue} />
         )}
       </Box>
     </WalletProvider>

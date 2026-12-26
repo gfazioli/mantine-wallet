@@ -90,7 +90,8 @@ export function tiltFromDevice(beta: number, gamma: number, screenAngle: number)
 interface WalletItem {
   element: HTMLElement;
   card: HTMLElement;
-  sheen: HTMLElement | null;
+  /** A box and not the element: `withSheen` may change while the card is there */
+  sheen: { readonly current: HTMLElement | null };
   /** Distance from the place the layout gives the card, in px */
   y: Spring;
   /** Share of the angle a card has in the pile: 0 standing, 1 lying down */
@@ -171,7 +172,7 @@ export class WalletEngine {
   }
 
   /** Adds a card, and returns what takes it out again. */
-  register(element: HTMLElement, card: HTMLElement, sheen: HTMLElement | null) {
+  register(element: HTMLElement, card: HTMLElement, sheen: WalletItem['sheen']) {
     this.items.set(element, {
       element,
       card,
@@ -238,18 +239,19 @@ export class WalletEngine {
 
   /** Reads the layout the style sheet has just made, with nothing of ours on it. */
   private measure(root: HTMLElement, stage: HTMLElement) {
-    stage.style.height = '';
-    stage.style.removeProperty('margin-bottom');
+    this.unpin(stage);
     this.width = root.offsetWidth;
     this.fullHeight = root.offsetHeight;
     this.stageHeight = stage.offsetHeight;
     // From the computed style and not from the prop: it may be a rem, or a breakpoint's.
     const peek = parseFloat(getComputedStyle(stage).getPropertyValue('--wallet-peek')) || 56;
+    // All the reads, then the writes, or each card would have the browser lay out the page again.
+    const resized: WalletItem[] = [];
     this.items.forEach((item) => {
       const height = item.element.offsetHeight;
       if (height !== item.height) {
         item.height = height;
-        item.element.style.setProperty('--wallet-item-height', `${height}px`);
+        resized.push(item);
       }
       // A transform does not move it, so a card in mid flight needs nothing special.
       item.top = item.element.offsetTop;
@@ -259,10 +261,14 @@ export class WalletEngine {
     this.details.forEach((element) => {
       if (element.hasAttribute('data-active')) {
         // Where they are to fade once they have left the layout.
-        stage.style.setProperty('--wallet-details-top', `${element.offsetTop}px`);
-        stage.style.setProperty('--wallet-details-height', `${element.offsetHeight}px`);
+        const { offsetTop, offsetHeight } = element;
+        stage.style.setProperty('--wallet-details-top', `${offsetTop}px`);
+        stage.style.setProperty('--wallet-details-height', `${offsetHeight}px`);
       }
     });
+    resized.forEach(({ element, height }) =>
+      element.style.setProperty('--wallet-item-height', `${height}px`)
+    );
   }
 
   private layout(animate: boolean) {
@@ -409,19 +415,24 @@ export class WalletEngine {
       const x = (-tiltX.x * MAX_TILT).toFixed(3);
       const y = (tiltY.x * MAX_TILT).toFixed(3);
       item.card.style.transform = `perspective(${PERSPECTIVE}px) rotateX(${x}deg) rotateY(${y}deg)`;
-      if (item.sheen) {
+      if (item.sheen.current) {
         const slide = -4 + tiltY.x * 15 + tiltX.x * 4 + glint.x * 46;
-        item.sheen.style.transform = `translate3d(${slide.toFixed(2)}%, 0, 0)`;
+        item.sheen.current.style.transform = `translate3d(${slide.toFixed(2)}%, 0, 0)`;
       }
     });
+  }
+
+  private unpin({ style }: HTMLElement) {
+    style.height = '';
+    style.removeProperty('margin-bottom'); // jsdom ignores `marginBottom = ''`
   }
 
   private flatten({ card, sheen }: WalletItem) {
     if (card.style.transform) {
       card.style.transform = '';
     }
-    if (sheen?.style.transform) {
-      sheen.style.transform = '';
+    if (sheen.current?.style.transform) {
+      sheen.current.style.transform = '';
     }
   }
 
@@ -430,8 +441,7 @@ export class WalletEngine {
     const { stage } = this;
     if (stage) {
       stage.removeAttribute('data-moving');
-      stage.style.height = '';
-      stage.style.removeProperty('margin-bottom');
+      this.unpin(stage);
     }
     this.items.forEach(({ element, y, lean }) => {
       y.jump(0);
@@ -478,6 +488,7 @@ export class WalletEngine {
     if (this.reduced) {
       this.rest();
     }
+    this.updateGyroscope();
   };
 
   setGyroscope(enabled: boolean) {
@@ -508,6 +519,7 @@ export class WalletEngine {
   private updateGyroscope() {
     this.listen(
       this.gyroscope &&
+        !this.reduced &&
         this.raised !== undefined &&
         (this.permission === 'granted' || !permissionRequest())
     );

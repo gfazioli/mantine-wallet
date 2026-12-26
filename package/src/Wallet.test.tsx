@@ -503,13 +503,18 @@ describe('Wallet.Details', () => {
     const own = screen.getByText('Of a');
     expect(own).not.toHaveAttribute('inert');
     expect(own).toHaveAttribute('aria-labelledby', control('a').id);
+    expect(screen.getByText('Of all')).toHaveAttribute('inert'); // the card has its own
     expect(document.getElementById(control('a').getAttribute('aria-controls')!)).not.toBeNull();
     fireEvent.click(control('b'));
     expect(own).toHaveAttribute('inert');
-    expect(screen.getByText('Of all')).not.toHaveAttribute('inert');
-    fireEvent.click(control('b'));
-    expect(screen.getByText('Of all')).toHaveAttribute('inert');
-    expect(control('b')).not.toHaveAttribute('aria-controls');
+    fireEvent.click(control('c'));
+    const shared = screen.getByText('Of all');
+    expect(shared).not.toHaveAttribute('inert');
+    expect(shared).toHaveAttribute('aria-labelledby', control('c').id);
+    expect(control('c')).toHaveAttribute('aria-controls', shared.id);
+    fireEvent.click(control('c'));
+    expect(shared).toHaveAttribute('inert');
+    expect(control('c')).not.toHaveAttribute('aria-controls');
   });
 
   it('leave the page with `keepMounted={false}`', () => {
@@ -562,6 +567,18 @@ describe('cards that come and go', () => {
       </Wallet>
     );
     expect(error).toHaveBeenCalledWith(expect.stringContaining('"Card a" is not in the wallet'));
+    error.mockRestore();
+  });
+
+  it('says when a wrapper disables a card behind the wallet’s back', () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    const Own = (props: { value: string; label: string }) => <Wallet.Card {...props} disabled />;
+    render(
+      <Wallet>
+        <Own value="a" label="Card a" />
+      </Wallet>
+    );
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('set disabled on the child'));
     error.mockRestore();
   });
 

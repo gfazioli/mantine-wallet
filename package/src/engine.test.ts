@@ -24,7 +24,7 @@ function setup(count = 3) {
     element.style.setProperty('--wallet-index', String(index));
     size(element, { offsetTop: index * 56, offsetHeight: 200 });
     stage.append(element);
-    const unregister = engine.register(element, card, sheen);
+    const unregister = engine.register(element, card, { current: sheen });
     return { element, card, sheen, unregister };
   });
   const detach = engine.attach(root, stage);
@@ -189,7 +189,7 @@ describe('WalletEngine', () => {
     const element = document.createElement('div');
     size(element, { offsetTop: 168, offsetHeight: 200 });
     stage.append(element);
-    engine.register(element, document.createElement('div'), null);
+    engine.register(element, document.createElement('div'), { current: null });
     engine.sync('stack of four', 'a');
     expect(element.style.transform).toBe('translate3d(0, 0.00px, 0)');
     jest.runAllTimers();
@@ -265,6 +265,16 @@ describe('device orientation', () => {
     engine.setGyroscope(false);
     turn(45, -25);
     expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('does not listen with reduced motion', () => {
+    preferReducedMotion(true);
+    const listen = jest.spyOn(window, 'addEventListener');
+    const { engine, raise } = setup();
+    engine.setGyroscope(true);
+    raise(1);
+    expect(listen).not.toHaveBeenCalledWith('deviceorientation', expect.anything());
+    listen.mockRestore();
   });
 
   it('asks iOS once, from a press, and takes a no', async () => {
