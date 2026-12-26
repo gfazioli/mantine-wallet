@@ -405,14 +405,18 @@ describe('sizes that change', () => {
   });
 
   it.each([
-    ['grow', 100, false],
-    ['shrink', -40, false],
-    ['hold a text that grows', 100, true],
-  ])('keeps its distance from places that move when they %s in mid flight', (_name, by, text) => {
+    ['grow', 100, 'element'],
+    ['shrink', -40, 'element'],
+    ['hold a text that grows', 100, 'text'],
+    ['end in an SVG and grow', 100, 'svg'],
+  ])('keeps its distance from places that move when they %s in mid flight', (_name, by, last) => {
     const still = withDetails();
     const { stage, cards, raise, grow, size, details } = withDetails();
-    if (text) {
-      [still.details, details].forEach((element) => element.replaceChildren('text'));
+    if (last !== 'element') {
+      const svg = () => document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      [still.details, details].forEach((element) =>
+        element.replaceChildren(last === 'svg' ? svg() : last)
+      );
     }
     [still.raise, raise].forEach((run) => run(1));
     frames(3);
