@@ -923,6 +923,26 @@ describe('lifecycle', () => {
     expect(jest.getTimerCount()).toBe(0);
   });
 
+  it('tilts both shadows with the card, or a gap opens between them', () => {
+    render(<Wallet defaultValue="a">{cards()}</Wallet>);
+    settle();
+    item('a').getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 340, height: 214 }) as DOMRect;
+    const tilts = () =>
+      Array.from(
+        item('a').querySelectorAll<HTMLElement>('.mantine-Wallet-card, .mantine-Wallet-shadow'),
+        ({ style }) => style.transform
+      );
+    fireEvent.pointerMove(item('a'), { clientX: 300, clientY: 20 });
+    act(() => void jest.advanceTimersByTime(200));
+    expect(tilts()).toHaveLength(3);
+    expect(tilts()[0]).toMatch(/rotateY\([1-9]/);
+    expect(new Set(tilts()).size).toBe(1);
+    fireEvent.pointerLeave(item('a'));
+    settle();
+    expect(tilts()).toEqual(['', '', '']);
+  });
+
   it('still tilts after `withSheen` changed', () => {
     const { update } = render(<Wallet defaultValue="a">{cards()}</Wallet>);
     update(

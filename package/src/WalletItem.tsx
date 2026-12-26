@@ -108,6 +108,8 @@ function Item({
   const element = useRef<HTMLDivElement>(null);
   const control = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
+  const shadow = useRef<HTMLDivElement>(null);
+  const raisedShadow = useRef<HTMLDivElement>(null);
   const sheen = useRef<HTMLDivElement>(null);
 
   // The root reads it for the arrows and the controller, so what it read is what counts.
@@ -131,7 +133,15 @@ function Item({
         ? 'light'
         : 'dark';
 
-  useIsomorphicEffect(() => engine.register(element.current!, card.current!, sheen), [engine]);
+  useIsomorphicEffect(
+    () =>
+      engine.register(
+        element.current!,
+        [card.current!, shadow.current!, raisedShadow.current!],
+        sheen
+      ),
+    [engine]
+  );
 
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
     onClick?.(event);
@@ -202,8 +212,8 @@ function Item({
         ctx.onInvalid(index);
       }}
     >
-      <div {...getStyles('shadow', part)} />
-      <div {...getStyles('shadow', part)} data-raised />
+      <div {...getStyles('shadow', part)} ref={shadow} />
+      <div {...getStyles('shadow', part)} ref={raisedShadow} data-raised />
       <button
         {...getStyles('control', { ...part, focusable: true })}
         ref={control}

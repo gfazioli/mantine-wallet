@@ -69,6 +69,7 @@ The `next.config.mjs` dynamically sets `basePath` from the repository field in `
 - Only a hand (a click, a key, a form it submits) makes the page scroll to a card, never a change of `value` or the controller. The owner of the value may answer late, so `target` waits for the card it names.
 - The button of a card is beside its content, never around it: a card holds buttons and links.
 - The tone (`data-tone`) must not depend on the color scheme, which the server does not know: the style sheet moves the lightness of the fill until the text reads.
+- The two shadows of a card are its siblings (the mask of a notch would cut them) and take the same tilt: a flat shadow leaves a gap beside a tilted card, and only a picture of a tilted card shows it.
 - `overflow: hidden` or `filter` on `.item` would cut the focus ring and the shadow, and repaint them at every frame of the tilt.
 - jsdom: `style.marginBottom = ''` does nothing there, `removeProperty` does.
 - Playwright's WebKit flattens any perspective in its screenshots, so the pile looks skewed: judge it in Safari or in a `WKWebView` captured from its window.

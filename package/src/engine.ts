@@ -89,7 +89,8 @@ export function tiltFromDevice(beta: number, gamma: number, screenAngle: number)
 
 interface WalletItem {
   element: HTMLElement;
-  card: HTMLElement;
+  /** What tilts: the card and its shadows, or a gap opens between the two */
+  tilted: readonly HTMLElement[];
   /** A box and not the element: `withSheen` may change while the card is there */
   sheen: { readonly current: HTMLElement | null };
   /** Distance from the place the layout gives the card, in px */
@@ -175,10 +176,10 @@ export class WalletEngine {
   }
 
   /** Adds a card, and returns what takes it out again. */
-  register(element: HTMLElement, card: HTMLElement, sheen: WalletItem['sheen']) {
+  register(element: HTMLElement, tilted: WalletItem['tilted'], sheen: WalletItem['sheen']) {
     this.items.set(element, {
       element,
-      card,
+      tilted,
       sheen,
       y: new Spring(200, 0.9),
       lean: new Spring(140, 0.7),
@@ -476,7 +477,10 @@ export class WalletEngine {
       }
       const x = (-tiltX.x * MAX_TILT).toFixed(3);
       const y = (tiltY.x * MAX_TILT).toFixed(3);
-      item.card.style.transform = `perspective(${PERSPECTIVE}px) rotateX(${x}deg) rotateY(${y}deg)`;
+      const tilt = `perspective(${PERSPECTIVE}px) rotateX(${x}deg) rotateY(${y}deg)`;
+      item.tilted.forEach(({ style }) => {
+        style.transform = tilt;
+      });
       if (item.sheen.current) {
         const slide = -4 + tiltY.x * 15 + tiltX.x * 4 + glint.x * 46;
         item.sheen.current.style.transform = `translate3d(${slide.toFixed(2)}%, 0, 0)`;
@@ -489,13 +493,12 @@ export class WalletEngine {
     style.removeProperty('margin-bottom'); // jsdom ignores `marginBottom = ''`
   }
 
-  private flatten({ card, sheen }: WalletItem) {
-    if (card.style.transform) {
-      card.style.transform = '';
-    }
-    if (sheen.current?.style.transform) {
-      sheen.current.style.transform = '';
-    }
+  private flatten({ tilted, sheen }: WalletItem) {
+    [...tilted, sheen.current].forEach((element) => {
+      if (element?.style.transform) {
+        element.style.transform = '';
+      }
+    });
   }
 
   /** Every card is on the pose the style sheet gives it: hand over. */
