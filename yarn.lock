@@ -1232,14 +1232,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@gfazioli/mantine-led@workspace:*, @gfazioli/mantine-led@workspace:package":
+"@gfazioli/mantine-wallet@workspace:*, @gfazioli/mantine-wallet@workspace:package":
   version: 0.0.0-use.local
-  resolution: "@gfazioli/mantine-led@workspace:package"
+  resolution: "@gfazioli/mantine-wallet@workspace:package"
   peerDependencies:
     "@mantine/core": ">=9.0.0"
     "@mantine/hooks": ">=9.0.0"
-    react: ^18.x || ^19.x
-    react-dom: ^18.x || ^19.x
+    react: ^19.x
+    react-dom: ^19.x
   languageName: unknown
   linkType: soft
 
@@ -5983,7 +5983,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "extension-template-docs@workspace:docs"
   dependencies:
-    "@gfazioli/mantine-led": "workspace:*"
+    "@gfazioli/mantine-wallet": "workspace:*"
     "@mantine/code-highlight": "npm:9.9.2"
     "@mantine/core": "npm:9.9.2"
     "@mantine/hooks": "npm:9.9.2"
