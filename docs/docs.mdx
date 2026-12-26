@@ -26,6 +26,8 @@ A `Wallet` holds cards. In the stack you read the first line of each one. Pick a
 - `Wallet.Card` is a card, and `Wallet.Pass` a card with a tear line. Both need a `value` and a `label`, which is the name a screen reader says.
 - `Wallet.Details` is what you see under a card while it is out. It is a child of `Wallet`, tied to its card by the same `value`.
 
+To choose from a deck where every item looks alike, one behind the other, see [Mantine Depth Select](https://gfazioli.github.io/mantine-depth-select/). A `Wallet` shows them all at once, and what you pick opens.
+
 Change the props to see which distance each of them owns:
 
 <Demo data={demos.configurator} />

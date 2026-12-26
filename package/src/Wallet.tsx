@@ -401,7 +401,8 @@ export const Wallet = factory<WalletFactory>((_props) => {
   useIsomorphicEffect(() => {
     engine.sync(
       JSON.stringify([outValue, entries.map((entry) => entry.value)]),
-      JSON.stringify([cardWidth, ratio, stackOffset, pileOffset, peek, gap])
+      // withSheen too: the cards register again with it.
+      JSON.stringify([cardWidth, ratio, stackOffset, pileOffset, peek, gap, withSheen])
     );
     const left = previousOut.current;
     previousOut.current = outValue;
