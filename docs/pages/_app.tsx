@@ -5,6 +5,8 @@ import '@mantinex/demo/styles.css';
 import '@mantinex/mantine-header/styles.css';
 import '@mantinex/mantine-logo/styles.css';
 // Component
+import '@gfazioli/mantine-flip/styles.css';
+import '@gfazioli/mantine-qr-code/styles.css';
 import '@gfazioli/mantine-wallet/styles.css';
 import { CodeHighlightAdapterProvider, createShikiAdapter } from '@mantine/code-highlight';
 import { MantineProvider } from '@mantine/core';

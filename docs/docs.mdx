@@ -1,27 +1,36 @@
 import { InstallScript } from './components/InstallScript/InstallScript';
 import * as demos from './demos';
 
+<Demo data={demos.hero} />
+
 ## Installation
 
-<InstallScript packages="@gfazioli/mantine-led" />
+<InstallScript packages="@gfazioli/mantine-wallet" />
 
 After installation import package styles at the root of your application:
 
 ```tsx
-import '@gfazioli/mantine-led/styles.css';
+import '@gfazioli/mantine-wallet/styles.css';
 ```
 
-You can import styles within a layer `@layer mantine-led` by importing `@gfazioli/mantine-led/styles.layer.css` file.
+You can import styles within a layer `@layer mantine-wallet` by importing `@gfazioli/mantine-wallet/styles.layer.css` file.
 
 ```tsx
-import '@gfazioli/mantine-led/styles.layer.css';
+import '@gfazioli/mantine-wallet/styles.layer.css';
 ```
 
 ## Usage
 
-Explore all available props and see the component in action:
+A `Wallet` holds cards. In the stack you read the first line of each one. Pick a card and it rises, and the others fall into a pile. Press the pile, or the card itself, and the stack comes back.
+
+- `Wallet.Card` is a card, and `Wallet.Pass` a card with a tear line. Both need a `value` and a `label`, which is the name a screen reader says.
+- `Wallet.Details` is what you see under a card while it is out. It is a child of `Wallet`, tied to its card by the same `value`.
+
+Change the props to see which distance each of them owns:
 
 <Demo data={demos.configurator} />
+
+`stackOffset` belongs to the stack, `pileOffset` and `peek` to the pile. `ratio` sets the least height of a card: a card with more content grows, and in the pile every height is seen the same.
 
 {/* Once the component's Mantine Extensions Tutorial is public on YouTube, it goes here, after
 Usage: import { Tutorial } from './components/Tutorial/Tutorial', then a "## Video tutorial"
@@ -30,54 +39,113 @@ hub's components/tutorials/tutorials.ts. The README gets a "## Video tutorial" s
 
 ## Controlled
 
-The Led component is fully controlled through the `value` prop. Here's an example of controlling the LED state:
+`value` is the card that is out, and `null` is the stack:
 
-<Demo data={demos.controlled} />
+```tsx
+import { useState } from 'react';
+import { Wallet } from '@gfazioli/mantine-wallet';
+
+function Demo() {
+  const [value, setValue] = useState<string | null>(null);
+
+  return (
+    <Wallet value={value} onChange={setValue}>
+      {/* ... */}
+    </Wallet>
+  );
+}
+```
+
+## Something is always chosen
+
+At checkout one card pays, and it cannot be none. With `allowDeselect={false}` the cards are radios: the pile shows the stack again, the choice stays, marked with a check, and `onChange` runs only for another card. Set `defaultView="stack"` to start from the stack.
+
+`name` adds a hidden input, so the choice is sent with the form:
+
+<Demo data={demos.checkout} />
+
+A field in the details of another card would still be sent, and a required one would stop the form. Set `keepMounted={false}` on a `Wallet.Details` that holds fields, as above.
+
+## Passes
+
+`Wallet.Pass` has a tear line. `stub` is what lies below it and `stubSize` its height. The notches are cut out of the card, and so are the holes of `perforation="holes"`: any background shows through them, and the shadow follows.
+
+<Demo data={demos.passes} />
+
+The stub takes any content. Here is a real code from [Mantine QR Code](https://gfazioli.github.io/mantine-qr-code/):
+
+<Demo data={demos.qrCode} />
 
 ## Colors
 
-The Led component supports all Mantine theme colors. Use the `color` prop to set the LED color:
+`color` takes a key of `theme.colors` or any CSS color. The fill and the color of the text both come from it: the lightness is moved until the text reads, and the hue stays. The light that crosses the card is tuned for the same contrast. With `autoContrast={false}` the text is always white, on a fill dark enough for it.
 
 <Demo data={demos.colors} />
 
-## Animations
+To paint the card yourself, set `--wallet-fill` and `--wallet-text` on it. The contrast is then yours to check.
 
-Add visual feedback with built-in animations. The component supports multiple animation types:
+`artwork` is a picture, an SVG or any decoration painted under the light. An `img` or an `svg` covers the card. Screen readers skip it.
 
-- **pulse**: Smooth pulsing effect (default)
-- **flash**: Quick flashing
-- **breathe**: Slow breathing effect
-- **blink**: Regular blinking
-- **glow**: Glowing effect with increased intensity
+## Plain cards
 
-<Demo data={demos.animations} />
+Without `color` a card is a plain surface of your theme. While a card is out you can use what it holds, buttons and links included:
 
-## Labels
+<Demo data={demos.plans} />
 
-Add descriptive labels to your LED indicators with full customization support:
+## Many cards
 
-<Demo data={demos.labels} />
+The strips of the stack shrink to fit the height you set, down to 36px. A pile is never thicker than seven cards, however many there are:
 
-The `label` prop accepts any React node, allowing you to use custom components like badges, icons, or formatted text. Use `labelPosition` to control whether the label appears on the left or right side of the LED.
+<Demo data={demos.manyCards} />
+
+## Long details
+
+In a fixed height the details scroll, and the pile stays at the bottom. A `Wallet.Details` with no `value` is shown under any card:
+
+<Demo data={demos.longDetails} />
+
+With no height set, the wallet grows and shrinks with what it shows, and the page below moves with it.
+
+## Controller
+
+`useWallet` returns a controller with `select`, `next`, `previous` and `showStack`, for buttons that live outside the wallet:
+
+<Demo data={demos.controller} />
+
+## A card with a back
+
+Any component can live in a card. This one turns part of it over with [Mantine Flip](https://gfazioli.github.io/mantine-flip/):
+
+<Demo data={demos.flip} />
+
+## Tilt with the device
+
+With `gyroscopeEnabled` the card that is out tilts with the phone too. iOS asks for permission at the first card that is pressed; without it the finger still tilts the card. Browsers give the orientation only to pages served over HTTPS.
+
+<Demo data={demos.gyroscope} />
+
+## Responsive
+
+`cardWidth`, `ratio`, `stackOffset`, `pileOffset` and `peek` take an object with a value for each breakpoint. They become media queries: nothing renders again when the window changes.
+
+<Demo data={demos.responsive} />
+
+A card is never wider than its container, whatever `cardWidth` says.
+
+## Keyboard and screen readers
+
+- The wallet is one tab stop. Arrows, Home and End move between the cards, and in a right-to-left page Left and Right swap.
+- Enter or Space takes a card out and puts it back. While a card is out, the arrows change it.
+- Escape puts the card back, from anywhere in the wallet. Inside a `Modal` it does only that, and the next Escape closes the modal.
+- Each card has a button of its own beside its content, with the `label` as its name. It is a disclosure button, or a radio with `allowDeselect={false}`.
+- What a card holds cannot be reached until the card is out.
+- `getPileLabel` translates the name of the button on the pile.
+- A disabled card stays in the wallet: arrows skip it.
+
+With `prefers-reduced-motion` the cards change place in one step: no springs, no tilt, no sweep of light.
 
 ## Styles API
 
-`Led` supports [Styles API](https://mantine.dev/styles/styles-api/), you can add styles to any inner element of the component with `classNames` prop. Follow [Styles API](https://mantine.dev/styles/styles-api/) documentation to learn more.
-
-You can customize the appearance of the `Led` component using the Styles API. This allows you to modify styles for various parts of the component, such as the root, led, and label.
+`Wallet` supports [Styles API](https://mantine.dev/styles/styles-api/), you can add styles to any inner element of the component with `classNames` prop. Follow [Styles API](https://mantine.dev/styles/styles-api/) documentation to learn more.
 
 <Demo data={demos.stylesApi} />
-
-## Use Cases
-
-### System Status Panel
-
-Monitor multiple system components with organized LED indicators:
-
-<Demo data={demos.statusPanel} />
-
-### DEFCON Alert System
-
-A fun example showing how to build a DEFCON (Defense Readiness Condition) alert system with animated LEDs:
-
-<Demo data={demos.defcon} />

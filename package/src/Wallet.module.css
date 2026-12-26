@@ -1,0 +1,591 @@
+/* Registered, so that a rem or a calc() reaches atan2() and the engine as px. */
+@property --wallet-peek {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 56px;
+}
+
+/* The responsive props (--wallet-card-width, --wallet-ratio, --wallet-stack-offset,
+   --wallet-pile-offset, --wallet-peek) come from WalletMediaVariables. */
+.root {
+  --_perspective: 1000px;
+  --_min-strip: 36px; /* the default padding and one line of text */
+  --_max-thickness: 40px;
+
+  position: relative;
+  display: flow-root;
+  isolation: isolate;
+  width: 100%;
+  max-width: var(--wallet-card-width);
+
+  /* A parent that shrinks to its content would collapse to zero without the intrinsic size, and a
+     grid track on a phone could not be narrower than it without the min-width. */
+  min-width: 0;
+  contain-intrinsic-inline-size: var(--wallet-card-width);
+  container-type: inline-size;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* One grid does every layout: the server, a resize and a breakpoint need no JavaScript. */
+.stage {
+  --_layers: max(1, var(--wallet-count) - 2);
+  --_step: min(var(--wallet-pile-offset), var(--_max-thickness) / var(--_layers));
+
+  position: relative;
+  display: grid;
+  height: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+
+.stage[data-view='stack'] {
+  /* N - 1 strips and the last card. In a fixed height the strips shrink to fit, down to 36px. */
+  grid-template-rows:
+    repeat(
+      var(--wallet-strips),
+      minmax(min(var(--_min-strip), var(--wallet-stack-offset)), var(--wallet-stack-offset))
+    )
+    auto;
+}
+
+.stage[data-view='stack'][data-single] {
+  grid-template-rows: auto;
+}
+
+.stage[data-view='card'] {
+  /* The card, its details (they scroll in a fixed height) and the pile. */
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-content: stretch;
+}
+
+/* ---- item: where a card is. It holds the shadows, the button and the card. ---- */
+
+.item {
+  --wallet-fill: var(--mantine-color-white);
+  --wallet-text: var(--mantine-color-text);
+  --_edge: transparent;
+  --_edge-side: var(--mantine-color-gray-3);
+  --_foil: linear-gradient(
+    112deg,
+    transparent 27%,
+    rgb(59 130 255 / 0.12) 36%,
+    rgb(122 92 255 / 0.13) 43%,
+    rgb(255 79 195 / 0.12) 50%,
+    rgb(255 211 107 / 0.18) 56%,
+    rgb(34 211 255 / 0.14) 62%,
+    transparent 70%
+  );
+
+  position: relative;
+  z-index: calc(var(--wallet-index) + 1);
+  grid-column: 1;
+  align-self: start;
+  border-radius: var(--wallet-radius);
+  cursor: pointer;
+  transform-origin: 50% 100%;
+}
+
+/* The three kinds of card. `:where()` keeps their weight at one class, so that a class of the user's
+   can set --wallet-fill and --wallet-text. */
+.item:where(:not([data-tone])) {
+  @mixin where-dark {
+    --wallet-fill: var(--mantine-color-dark-6);
+    --_edge: rgb(255 255 255 / 0.1);
+    --_edge-side: var(--mantine-color-dark-4);
+    --_foil: linear-gradient(
+      112deg,
+      transparent 27%,
+      rgb(59 130 255 / 0.2) 36%,
+      rgb(122 92 255 / 0.26) 43%,
+      rgb(255 79 195 / 0.17) 50%,
+      rgb(34 211 255 / 0.13) 59%,
+      transparent 70%
+    );
+  }
+}
+
+/* The fills, from any Mantine color. Each stop of the sheen is the strongest that keeps the text at
+   4.5:1 on every shade of the palette, in both schemes. */
+.item:where([data-tone='dark']) {
+  --wallet-text: var(--mantine-color-white);
+  --wallet-fill: linear-gradient(
+    155deg,
+    color-mix(in oklab, var(--wallet-color) 66%, black),
+    color-mix(in oklab, var(--wallet-color) 48%, black)
+  );
+  --_edge: rgb(255 255 255 / 0.26);
+  --_edge-side: rgb(255 255 255 / 0.08);
+  --_foil: linear-gradient(
+    112deg,
+    transparent 26%,
+    rgb(59 130 255 / 0.42) 35%,
+    rgb(122 92 255 / 0.55) 41%,
+    rgb(255 79 195 / 0.4) 46.5%,
+    rgb(255 200 235 / 0.2) 49.5%,
+    rgb(150 225 255 / 0.2) 52.5%,
+    rgb(34 211 255 / 0.27) 56%,
+    rgb(59 130 255 / 0.3) 61%,
+    transparent 70%
+  );
+}
+
+.item:where([data-tone='light']) {
+  --wallet-text: var(--mantine-color-black);
+  --wallet-fill: linear-gradient(
+    155deg,
+    color-mix(in oklab, var(--wallet-color) 82%, white),
+    color-mix(in oklab, var(--wallet-color) 92%, white)
+  );
+  --_edge: rgb(255 255 255 / 0.55);
+  --_edge-side: rgb(0 0 0 / 0.06);
+  --_foil: linear-gradient(
+    112deg,
+    transparent 26%,
+    rgb(91 255 192 / 0.2) 34%,
+    rgb(34 211 255 / 0.25) 40%,
+    rgb(255 255 255 / 0.65) 47%,
+    rgb(255 255 255 / 0.6) 50%,
+    rgb(255 79 195 / 0.22) 57%,
+    rgb(255 225 150 / 0.4) 62%,
+    transparent 70%
+  );
+}
+
+/* With relative colors the lightness is capped, or floored, and hue and chroma stay: deep, never
+   muddy, and a shade that is dark already is left as it is. */
+@supports (color: oklch(from red calc(l - 0.1) c h)) {
+  .item:where([data-tone='dark']) {
+    --wallet-fill: linear-gradient(
+      155deg,
+      oklch(from var(--wallet-color) min(l, 0.44) c h),
+      oklch(from var(--wallet-color) calc(min(l, 0.44) - 0.1) c h)
+    );
+  }
+
+  .item:where([data-tone='light']) {
+    --wallet-fill: linear-gradient(
+      155deg,
+      oklch(from var(--wallet-color) calc(max(l, 0.66) + 0.05) c h),
+      oklch(from var(--wallet-color) max(l, 0.66) c h)
+    );
+  }
+}
+
+.stage[data-view='stack'] > .item {
+  grid-row: calc(var(--wallet-index) + 1) / -1;
+}
+
+.item[data-out] {
+  grid-row: 1;
+  touch-action: pan-y pinch-zoom;
+}
+
+.item[data-pile] {
+  /* The angle at which a card of any height is seen exactly `peek` tall:
+     acos(peek * cos(phi) / h) - phi, with phi = atan2(peek, perspective).
+     tan(atan2(a, b)) divides two lengths. The engine has the same formula. */
+  --_height: var(--wallet-item-height, calc(100cqi / var(--wallet-ratio)));
+  --_phi: atan2(var(--wallet-peek), var(--_perspective));
+  --_lean: calc(
+    acos(min(1, tan(atan2(var(--wallet-peek) * cos(var(--_phi)), var(--_height))))) - var(--_phi)
+  );
+
+  /* Absolute inside a grid area: the row of the pile is sized by its button alone. */
+  position: absolute;
+  grid-row: 3;
+  inset-inline: 0;
+  bottom: calc(var(--wallet-rank) * var(--_step));
+  transform: perspective(var(--_perspective)) rotateX(calc(var(--_lean) - var(--_hint, 0deg)));
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.stage[data-moving] > .item {
+  transition: none;
+  will-change: transform;
+}
+
+.item[data-disabled] {
+  cursor: not-allowed;
+}
+
+/* ---- shadows: siblings of the card and never a filter, so nothing repaints them as it tilts ---- */
+
+.shadow {
+  --_shadow: var(--wallet-shadow), 0 -2px 10px rgb(0 0 0 / 0.16);
+
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: var(--wallet-radius);
+    box-shadow: var(--_shadow);
+  }
+
+  @mixin dark {
+    --_shadow: var(--wallet-shadow), 0 -2px 12px rgb(0 0 0 / 0.45);
+  }
+}
+
+.shadow[data-raised][data-raised] {
+  --_shadow: 0 16px 28px -10px rgb(0 0 0 / 0.4);
+
+  opacity: 0;
+  transition: opacity 300ms ease;
+
+  @mixin dark {
+    --_shadow: 0 16px 32px -8px rgb(0 0 0 / 0.8);
+  }
+}
+
+.item[data-out] > .shadow[data-raised] {
+  opacity: 1;
+}
+
+/* A box-shadow draws a line across the mouth of a notch. Two boxes, the body and the stub, leave the
+   mouth open: the shadow dips there by itself, with no mask and no filter. */
+.item[data-notch] > .shadow {
+  &::before {
+    bottom: calc(var(--wallet-stub-size) + var(--wallet-notch));
+    border-end-start-radius: var(--wallet-notch);
+    border-end-end-radius: var(--wallet-notch);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: calc(100% - var(--wallet-stub-size) + var(--wallet-notch)) 0 0;
+    border-radius: var(--wallet-notch) var(--wallet-notch) var(--wallet-radius) var(--wallet-radius);
+    box-shadow: var(--_shadow);
+  }
+}
+
+/* ---- control: the real button. It never contains what the card holds. ---- */
+
+.control {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wallet-radius);
+  background: none;
+  color: inherit;
+  cursor: inherit;
+  appearance: none;
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}
+
+.item[data-out] > .control {
+  z-index: 0;
+}
+
+/* ---- card: it tilts, and carries the notches ---- */
+
+.card {
+  position: relative;
+  z-index: 1;
+  border-radius: var(--wallet-radius);
+  translate: 0 0;
+  transition: translate 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.item[data-out] > .card {
+  will-change: transform;
+}
+
+.item[data-notch] > .card {
+  --_hole: #0000 calc(var(--wallet-notch) - 0.5px), #000 var(--wallet-notch);
+  --_tear: calc(100% - var(--wallet-stub-size));
+
+  mask:
+    radial-gradient(circle at 0 var(--_tear), var(--_hole)) left / 51% 100% no-repeat,
+    radial-gradient(circle at 100% var(--_tear), var(--_hole)) right / 51% 100% no-repeat;
+}
+
+/* ---- face: it clips to the radius, and carries the punched holes ---- */
+
+.face {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100cqi / var(--wallet-ratio));
+  border-radius: inherit;
+  overflow: hidden;
+  color: var(--wallet-text);
+  background: var(--wallet-fill);
+
+  /* The edge that catches the light: a dark card has an outline on a dark page. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border-radius: inherit;
+    box-shadow:
+      inset 0 1px 0 var(--_edge),
+      inset 0 0 0 1px var(--_edge-side);
+    pointer-events: none;
+  }
+}
+
+.item[data-perforation='holes'] > .card > .face {
+  --_tear: calc(100% - var(--wallet-stub-size));
+
+  mask: radial-gradient(circle at 50% var(--_tear), #0000 1.9px, #000 2.4px) 50% 0 / 9px 100% round;
+}
+
+.artwork {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+
+  & > :where(svg, img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* ---- sheen: between the fill and the text. Drawn once, and moved with transform. ---- */
+
+.sheen {
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  background: var(--_foil);
+  transform: translate3d(-4%, 0, 0);
+  transition:
+    opacity 260ms ease,
+    visibility 0s 260ms;
+}
+
+.item[data-out] > .card > .face > .sheen {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+  will-change: transform;
+}
+
+/* ---- content, stub and tear line ---- */
+
+.content {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: var(--wallet-padding);
+}
+
+.stub {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  flex: none;
+  box-sizing: border-box;
+  height: var(--wallet-stub-size);
+  padding: var(--mantine-spacing-xs) var(--wallet-padding);
+}
+
+.item[data-perforation='dashed'] > .card > .face > .stub::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  inset-inline: calc(var(--wallet-notch, 0px) + 8px);
+  border-top: 2px dashed color-mix(in srgb, currentcolor 45%, transparent);
+}
+
+/* ---- details ---- */
+
+.details {
+  position: relative;
+  z-index: 50; /* above the shadow of the card, and above the cards that fall behind it */
+  grid-column: 1;
+  grid-row: 2;
+  min-height: 0;
+
+  /* It scrolls in a fixed height. The 4px are the room a focus ring needs inside a scroller. */
+  margin: 0 -4px -4px;
+  padding: var(--wallet-gap) 4px 4px;
+  overflow: auto;
+  opacity: 1;
+  transition:
+    opacity 240ms ease 120ms,
+    translate 320ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms;
+
+  /* On the way out it leaves the layout and fades where it was: the engine wrote where. */
+  &:not([data-active]) {
+    position: absolute;
+    grid-row: 1 / -1;
+    inset-inline: 0;
+    top: var(--wallet-details-top, 0);
+    display: none;
+    max-height: var(--wallet-details-height, none);
+    margin: 0 -4px;
+    overflow: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 110ms ease,
+      display 110ms allow-discrete;
+  }
+}
+
+@starting-style {
+  .details[data-active] {
+    opacity: 0;
+    translate: 0 10px;
+  }
+}
+
+/* ---- pile: the button that covers the pile, and the only thing that gives it a size ---- */
+
+.pile {
+  z-index: 60;
+  grid-column: 1;
+  grid-row: 3;
+  height: calc(var(--wallet-peek) + max(0, var(--wallet-count) - 2) * var(--_step));
+  margin: calc(var(--wallet-gap) * 1.5) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--mantine-radius-sm);
+  background: none;
+  cursor: pointer;
+  appearance: none;
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 4px;
+  }
+}
+
+/* ---- check: the chosen card, seen in the stack ---- */
+
+.check {
+  position: absolute;
+  z-index: 5;
+  top: -12px;
+  left: calc(50% - 12px); /* the middle of the edge: names sit at its two ends */
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--mantine-primary-color-contrast);
+  background: var(--mantine-primary-color-filled);
+  box-shadow: 0 0 0 2px var(--mantine-color-body);
+  translate: 0 -10px;
+  pointer-events: none;
+
+  & > svg {
+    width: 12px;
+    height: 12px;
+  }
+}
+
+/* ---- hints: they move the card inside its item, so the pointer never falls off it ---- */
+
+.item[data-chosen] > :is(.card, .control, .shadow) {
+  translate: 0 -10px;
+}
+
+.stage[data-view='stack'] > .item:not([data-disabled]) {
+  & > .control:focus-visible,
+  &:has(> .control:focus-visible) > .card {
+    translate: 0 -10px;
+  }
+}
+
+@media (hover: hover) {
+  .stage[data-view='stack']:not([data-moving]) > .item:not([data-disabled]):hover > .card {
+    translate: 0 -10px;
+  }
+
+  .stage:not([data-moving]):has(> .pile:hover) > .item {
+    --_hint: 5deg;
+  }
+}
+
+.stage[data-view='stack'] > .item:not([data-disabled]):active > .card.card {
+  translate: 0 -4px;
+}
+
+/* ---- disabled: opaque, or the card below would show through ---- */
+
+.item[data-disabled] > .card > .face::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  background: color-mix(in srgb, var(--mantine-color-body) 62%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item,
+  .card,
+  .shadow,
+  .sheen,
+  .details {
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .face {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    color: CanvasText;
+  }
+
+  .sheen,
+  .artwork,
+  .shadow {
+    display: none;
+  }
+
+  .item[data-out] > .card > .face {
+    border: 2px solid Highlight;
+  }
+
+  /* Seen at an angle, 1px vanishes. */
+  .item[data-pile] > .card > .face {
+    border-block-width: 4px;
+  }
+
+  .item[data-disabled] > .card > .face {
+    border-color: GrayText;
+    color: GrayText;
+
+    &::before {
+      display: none;
+    }
+  }
+
+  .control:focus-visible,
+  .pile:focus-visible {
+    outline-color: Highlight;
+  }
+
+  .check {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}
