@@ -42,7 +42,7 @@ It requires **Mantine 9.x** and **React 19**.
 - 🧱 **Any content**: buttons, links, QR codes and other components live in a card, and work while it is out
 - 📐 **Responsive**: `cardWidth`, `ratio`, `stackOffset`, `pileOffset` and `peek` as CSS media queries, with no re-render
 - 🎮 **A controller**: `useWallet` with `select`, `next`, `previous` and `showStack`
-- ♿ **Accessible**: one tab stop, arrows, Home, End and Escape, right-to-left pages, forced colors
+- ♿ **Accessible**: one tab stop for all the cards, arrows, Home, End and Escape, right-to-left pages, forced colors
 - 🐢 **Reduced motion**: the cards change place in one step, with no tilt
 - 💤 **Nothing at rest**: no animation frame and no timer when the cards are still
 - 🧩 **Styles API** and **TypeScript** support, like every Mantine component
