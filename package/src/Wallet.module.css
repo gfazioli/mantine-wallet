@@ -291,12 +291,6 @@
   color: inherit;
   cursor: inherit;
   appearance: none;
-  outline: none;
-
-  &:focus-visible {
-    outline: 2px solid var(--mantine-primary-color-filled);
-    outline-offset: 2px;
-  }
 }
 
 .item[data-out] > .control {
@@ -378,7 +372,7 @@
   opacity: 0;
   visibility: hidden;
   background: var(--_foil);
-  transform: translate3d(-4%, 0, 0);
+  transform: translateX(-4%); /* a layer of its own only while the engine moves it */
   transition:
     opacity 260ms ease,
     visibility 0s 260ms;
@@ -388,7 +382,6 @@
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;
-  will-change: transform;
 }
 
 /* ---- content, stub and tear line ---- */
@@ -478,10 +471,8 @@
   background: none;
   cursor: pointer;
   appearance: none;
-  outline: none;
 
   &:focus-visible {
-    outline: 2px solid var(--mantine-primary-color-filled);
     outline-offset: 4px;
   }
 }

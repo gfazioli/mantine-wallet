@@ -2,7 +2,10 @@ import { useState } from 'react';
 
 export type WalletView = 'card' | 'stack';
 
-export interface WalletController {
+/** A class only for the types: with a protected member, a copy or a hand-made one is refused. */
+declare class Controller {
+  protected readonly remote: true;
+
   /** The chosen card. Reading it renders nothing: to follow it, use `onChange` */
   readonly value: string | null;
 
@@ -10,22 +13,25 @@ export interface WalletController {
   readonly view: WalletView;
 
   /** Takes a card out. A card that is disabled, or that is not in the wallet, does nothing */
-  select: (value: string) => void;
+  readonly select: (value: string) => void;
 
   /** Takes out the card after the chosen one, past the disabled ones and round to the first */
-  next: () => void;
+  readonly next: () => void;
 
   /** Takes out the card before the chosen one */
-  previous: () => void;
+  readonly previous: () => void;
 
   /** Puts the card back, as a click on the pile does */
-  showStack: () => void;
+  readonly showStack: () => void;
 }
+
+/** What `useWallet` returns */
+export type WalletController = Controller;
 
 type WalletActions = Pick<WalletController, 'select' | 'next' | 'previous' | 'showStack'>;
 
 /** The controller the wallet connects to: with no wallet on screen its methods do nothing. */
-export class WalletRemote implements WalletController {
+export class WalletRemote {
   value: string | null = null;
   view: WalletView = 'stack';
   private actions: WalletActions | null = null;
@@ -52,5 +58,5 @@ export class WalletRemote implements WalletController {
  */
 export function useWallet(): WalletController {
   const [controller] = useState(() => new WalletRemote());
-  return controller;
+  return controller as unknown as WalletController;
 }

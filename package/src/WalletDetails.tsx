@@ -15,7 +15,7 @@ export type WalletDetailsStylesNames = 'details';
 
 export interface WalletDetailsProps
   extends BoxProps, CompoundStylesApiProps<WalletDetailsFactory>, ElementProps<'div'> {
-  /** Value of the card these details belong to. Without it they are shown under any card */
+  /** Value of the card these details belong to, one for each card. Without it they are shown under every card that has none of its own */
   value?: string;
 
   /** The details stay in the page while their card is not out, `true` by default. Set `false` for fields: hidden ones would still be sent and validated with the form */
@@ -38,13 +38,15 @@ const defaultProps = {
 
 export const WalletDetails = factory<WalletDetailsFactory>((_props) => {
   const { value, keepMounted, ...props } = useProps('WalletDetails', defaultProps, _props);
-  const { entries, out } = useWalletContext();
-  const active = out >= 0 && (value === undefined || entries[out].value === value);
-  return active || keepMounted ? <Panel {...props} value={value} active={active} /> : null;
+  const { entries, out, detailed } = useWalletContext();
+  const shared = value === undefined && out >= 0 && !detailed.includes(entries[out].value);
+  const owner = shared ? out : entries.findIndex((entry) => entry.value === value);
+  const active = owner >= 0 && owner === out;
+  return active || keepMounted ? <Panel {...props} owner={owner} active={active} /> : null;
 });
 
 function Panel({
-  value,
+  owner,
   active,
   id: userId,
   classNames,
@@ -56,15 +58,16 @@ function Panel({
   children,
   ref,
   ...others
-}: Omit<WalletDetailsProps, 'keepMounted'> & {
+}: Omit<WalletDetailsProps, 'keepMounted' | 'value'> & {
+  /** Index of the card the details belong to, -1 when there is none */
+  owner: number;
   active: boolean;
   ref?: React.Ref<HTMLDivElement>;
 }) {
-  const { engine, entries, getStyles, id: walletId, out, setPanel } = useWalletContext();
+  const { engine, getStyles, id: walletId, setPanel } = useWalletContext();
   const element = useRef<HTMLDivElement>(null);
   const ownId = useId();
   const id = userId ?? ownId;
-  const owner = value === undefined ? out : entries.findIndex((entry) => entry.value === value);
 
   useIsomorphicEffect(() => engine.registerDetails(element.current!), [engine]);
 
