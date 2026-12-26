@@ -9,7 +9,7 @@ export const WalletStylesApi: StylesApiData<WalletFactory> = {
     item: "Wallet.Card and Wallet.Pass root: its place in the wallet. Its transform is the wallet's, so style the card or the face",
     shadow: 'Shadow of a card. There are two, and the second fades in under the card that is out',
     control: 'The button of a card: it takes the focus and draws the focus ring',
-    card: 'The part that tilts, and carries the notches of a pass',
+    card: 'The card itself: it tilts, its shadows with it, and carries the notches of a pass',
     face: 'Face of a card, with its fill, its radius and the punched holes of a pass',
     artwork: 'What `artwork` renders, under the sheen',
     sheen: 'Light that crosses the card that is out',

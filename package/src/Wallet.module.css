@@ -380,16 +380,18 @@
   opacity: 0;
   visibility: hidden;
   background: var(--_foil);
-  transform: translateX(-4%); /* a layer of its own only while the engine moves it */
+  transform: translateX(-4%);
   transition:
     opacity 260ms ease,
     visibility 0s 260ms;
 }
 
+/* Without `will-change` Chromium draws it again at every frame of a tilt. */
 .item[data-out] > .card > .face > .sheen {
   opacity: 1;
   visibility: visible;
   transition-delay: 0s;
+  will-change: transform;
 }
 
 /* ---- content, stub and tear line ---- */
