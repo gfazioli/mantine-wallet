@@ -369,13 +369,20 @@ describe('sizes that change', () => {
   function withDetails() {
     const view = setup();
     const details = document.createElement('div');
+    const child = document.createElement('div');
+    details.append(child);
     details.toggleAttribute('data-active', true);
     view.stage.append(details);
     view.size(details, { scrollHeight: 60 });
+    view.size(child, { offsetTop: 0, offsetHeight: 60 });
     const unregister = view.engine.registerDetails(details);
-    /** The details, and all that is around them, are this much taller. */
+    /**
+     * What the details hold, and all that is around them, are this much taller. A box that is held
+     * at a height has a `scrollHeight` that is never less.
+     */
     const grow = (by: number) => {
-      view.size(details, { scrollHeight: 60 + by });
+      view.size(details, { scrollHeight: 60 + Math.max(by, 0) });
+      view.size(child, { offsetHeight: 60 + by });
       view.size(view.root, { offsetHeight: 300 + by });
       view.size(view.stage, { offsetHeight: 300 + by });
     };
@@ -397,16 +404,23 @@ describe('sizes that change', () => {
     expect(watched).not.toContain(details);
   });
 
-  it('keeps its distance from places that move in mid flight, from the next frame', () => {
+  it.each([
+    ['grow', 100, false],
+    ['shrink', -40, false],
+    ['hold a text that grows', 100, true],
+  ])('keeps its distance from places that move when they %s in mid flight', (_name, by, text) => {
     const still = withDetails();
-    const { stage, cards, raise, grow, size } = withDetails();
+    const { stage, cards, raise, grow, size, details } = withDetails();
+    if (text) {
+      [still.details, details].forEach((element) => element.replaceChildren('text'));
+    }
     [still.raise, raise].forEach((run) => run(1));
     frames(3);
     expect(stage.style.height).toBe('300px');
-    grow(100); // the stage is held, so only what the details hold tells
-    size(cards[2].element, { offsetTop: 180 });
+    grow(by); // the stage is held, so only what the details hold tells
+    size(cards[2].element, { offsetTop: 80 + by });
     frames(1);
-    expect(stage.style.height).toBe('400px');
+    expect(stage.style.height).toBe(`${300 + by}px`);
     expect(stage.style.marginBottom).toBe(still.stage.style.marginBottom);
     expect(cards[2].element.style.transform).toBe(still.cards[2].element.style.transform);
     jest.runAllTimers();

@@ -86,6 +86,14 @@
   transform-origin: 50% 100%;
 }
 
+/* When the page scrolls to a card, it stops clear of the bars of an AppShell. The 10px are the lift of
+   a card that has the focus. */
+.item,
+.control {
+  scroll-margin-block: calc(var(--app-shell-header-offset, 0rem) + 10px)
+    calc(var(--app-shell-footer-offset, 0rem) + 10px);
+}
+
 /* The three kinds of card. `:where()` keeps their weight at one class, so that a class of the user's
    can set --wallet-fill and --wallet-text. */
 .item:where(:not([data-tone])) {
@@ -158,16 +166,16 @@
   .item:where([data-tone='dark']) {
     --wallet-fill: linear-gradient(
       155deg,
-      oklch(from var(--wallet-color) min(l, 0.44) c h),
-      oklch(from var(--wallet-color) calc(min(l, 0.44) - 0.1) c h)
+      oklch(from var(--wallet-color) min(l, 0.44) c h / 1),
+      oklch(from var(--wallet-color) calc(min(l, 0.44) - 0.1) c h / 1)
     );
   }
 
   .item:where([data-tone='light']) {
     --wallet-fill: linear-gradient(
       155deg,
-      oklch(from var(--wallet-color) calc(max(l, 0.66) + 0.05) c h),
-      oklch(from var(--wallet-color) max(l, 0.66) c h)
+      oklch(from var(--wallet-color) calc(max(l, 0.66) + 0.05) c h / 1),
+      oklch(from var(--wallet-color) max(l, 0.66) c h / 1)
     );
   }
 }
@@ -326,7 +334,7 @@
   flex-direction: column;
   min-height: calc(100cqi / var(--wallet-ratio));
   border-radius: inherit;
-  overflow: hidden;
+  overflow: clip; /* with `hidden` a link to something in the card would scroll the face */
   color: var(--wallet-text);
   background: var(--wallet-fill);
 

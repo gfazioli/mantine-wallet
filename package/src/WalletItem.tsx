@@ -31,7 +31,7 @@ export interface WalletItemBaseProps extends BoxProps, ElementProps<'div', 'colo
   /** Name of the card, what a screen reader says: "Fernhollow, credit card ending in 4821" */
   label: string;
 
-  /** Key of `theme.colors` or any CSS color: the fill and the color of the text come from it. Without it the card is a plain surface */
+  /** Key of `theme.colors` or any CSS color: the fill, always opaque, and the color of the text come from it. Without it the card is a plain surface */
   color?: MantineColor;
 
   /** The card stays in the wallet and cannot be picked, `false` by default */

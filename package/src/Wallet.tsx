@@ -78,7 +78,7 @@ export interface WalletBaseProps {
   /** In the stack: distance between the tops of two cards, the strip you read and press, `56` by default. In a fixed height the strips shrink to fit */
   stackOffset?: StyleProp<number | string>;
 
-  /** In the pile: distance between the front edges of two cards, `8` by default. A pile is never thicker than seven cards */
+  /** In the pile: distance between the front edges of two cards, `8` by default. A pile is never thicker than 40px: with many cards they lie closer */
   pileOffset?: StyleProp<number | string>;
 
   /** In the pile: how tall a lying card is seen, `56` by default. Small is flat, large leans towards you */
@@ -361,9 +361,15 @@ export const Wallet = factory<WalletFactory>((_props) => {
     }
   };
 
-  /** `preventScroll` for a card that moves: the browser would aim at where it is now. */
-  const focusControl = (index: number, preventScroll = true) =>
-    stage.current?.querySelector<HTMLElement>(`[id="${id}-${index}"]`)?.focus({ preventScroll });
+  // `preventScroll`: the browser would aim at where a card that moves is now, and Safari's scroll to
+  // the focus knows no `scroll-margin`.
+  const focusControl = (index: number, scroll = false) => {
+    const control = stage.current?.querySelector<HTMLElement>(`[id="${id}-${index}"]`);
+    control?.focus({ preventScroll: true });
+    if (scroll) {
+      control?.parentElement!.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    }
+  };
 
   // With a key the page follows the focus, with the pointer it stays with the reader.
   const putBack = (byKey: boolean) => {
@@ -397,7 +403,7 @@ export const Wallet = factory<WalletFactory>((_props) => {
       setState(STACK);
       commit(entries[target].value);
     }
-    focusControl(target, out >= 0);
+    focusControl(target, out < 0);
   };
 
   // Focus that sits in what leaves the screen would fall to the page: the card that went back

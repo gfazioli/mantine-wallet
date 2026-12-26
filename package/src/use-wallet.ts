@@ -2,8 +2,8 @@ import { useState } from 'react';
 
 export type WalletView = 'card' | 'stack';
 
-/** A class only for the types: with a protected member, a copy or a hand-made one is refused. */
-declare class Controller {
+/** What `useWallet` returns. A class only for the types: with a protected member, a copy or a hand-made one is refused. */
+declare class WalletController {
   protected readonly remote: true;
 
   /** The chosen card. Reading it renders nothing: to follow it, use `onChange` */
@@ -25,8 +25,7 @@ declare class Controller {
   readonly showStack: () => void;
 }
 
-/** What `useWallet` returns */
-export type WalletController = Controller;
+export type { WalletController };
 
 type WalletActions = Pick<WalletController, 'select' | 'next' | 'previous' | 'showStack'>;
 

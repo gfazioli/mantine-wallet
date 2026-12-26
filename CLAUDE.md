@@ -62,7 +62,7 @@ The `next.config.mjs` dynamically sets `basePath` from the repository field in `
 - `readChildren` reads a card by its props (`value` and `label`), never by its type: a wrapper and a server component have another type.
 - "Chosen" (`chosen`) and "out" (`out`) are two things: with `allowDeselect={false}` the stack shows a chosen card.
 - The springs hold distances from the resting places, never positions: when a size changes in mid flight the places move and the distances stay.
-- While the height changes the stage is held at its final height (a flex or grid parent would squeeze it), so the frame loop reads whether the details have grown. The observer sets nothing from its callback in mid flight: that loops it.
+- While the height changes the stage is held at its final height (a flex or grid parent would squeeze it), so the frame loop reads whether what the details hold has changed. The observer sets nothing from its callback in mid flight: that loops it.
 - `Wallet.Details` has no element of its own around the children: one with an automatic height breaks a `ScrollArea h="100%"` in it.
 - Safari holds the page where it is when something above the screen changes height on every frame: a wallet out of the screen takes its new height in one step, or the scroll to the card stops.
 - `keepMounted={false}` follows the chosen card, not the one that is out: with `allowDeselect={false}` the fields of the choice must stay in the form while the stack is shown.

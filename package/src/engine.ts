@@ -119,8 +119,8 @@ export class WalletEngine {
   private stage: HTMLElement | null = null;
   private items = new Map<HTMLElement, WalletItem>();
   private details = new Set<HTMLElement>();
-  /** The details on screen, and the height of what they held when they were measured */
-  private open: { element: HTMLElement; content: number } | null = null;
+  /** The details on screen, and the extent of what they held when they were measured */
+  private open: { element: HTMLElement; extent: number } | null = null;
   private observer: ResizeObserver | null = null;
   private motion: MediaQueryList | null = null;
 
@@ -212,9 +212,15 @@ export class WalletEngine {
     return this.stage?.hasAttribute('data-moving') ?? false;
   }
 
-  /** The grid holds the details at a height: what they hold may have grown since. */
-  private get overflows() {
-    return this.open !== null && Math.abs(this.open.element.scrollHeight - this.open.content) > 1;
+  /** `scrollHeight` tells content that grew out of the box, the end of the last child one that shrank. */
+  private extentOf(element: HTMLElement) {
+    const last = element.lastElementChild as HTMLElement | null;
+    return element.scrollHeight + (last ? last.offsetTop + last.offsetHeight : 0);
+  }
+
+  /** The grid holds the details at a height: what they hold may have changed since. */
+  private get resized() {
+    return this.open !== null && Math.abs(this.extentOf(this.open.element) - this.open.extent) > 1;
   }
 
   private get raised() {
@@ -278,8 +284,8 @@ export class WalletEngine {
     this.details.forEach((element) => {
       if (element.hasAttribute('data-active')) {
         // Where they are to fade once they have left the layout.
-        const { offsetTop, offsetHeight, scrollHeight } = element;
-        this.open = { element, content: scrollHeight };
+        const { offsetTop, offsetHeight } = element;
+        this.open = { element, extent: this.extentOf(element) };
         stage.style.setProperty('--wallet-details-top', `${offsetTop}px`);
         stage.style.setProperty('--wallet-details-height', `${offsetHeight}px`);
       }
@@ -411,7 +417,7 @@ export class WalletEngine {
   private tick = (now: number) => {
     const dt = this.last ? Math.min((now - this.last) / 1000, 0.05) : 1 / 60;
     this.last = now;
-    if (this.stale || (this.moving && this.overflows)) {
+    if (this.stale || (this.moving && this.resized)) {
       this.refresh();
     }
 
