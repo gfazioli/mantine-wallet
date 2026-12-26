@@ -31,8 +31,8 @@ export interface WalletContextValue {
   setPanel: React.Dispatch<React.SetStateAction<string | undefined>>;
   /** A click on a card, or the key that makes one */
   press: (index: number, byKey: boolean) => void;
-  /** Brings out the chosen card: a field in its details stopped the form */
-  show: () => void;
+  /** A field of this card, or of its details, stopped the form */
+  onInvalid: (index: number) => void;
   /** The control of a card took the focus */
   onControlFocus: (value: string) => void;
   onControlKeyDown: (event: React.KeyboardEvent, index: number) => void;

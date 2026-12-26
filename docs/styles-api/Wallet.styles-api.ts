@@ -17,7 +17,6 @@ export const WalletStylesApi: StylesApiData<WalletFactory> = {
     stub: 'What lies below the tear line of a Wallet.Pass',
     check: 'Mark of the chosen card, seen in the stack',
     details: 'Wallet.Details root, which scrolls in a fixed height',
-    detailsContent: 'What Wallet.Details holds, as tall as it needs',
     pile: 'The button that covers the pile and shows the stack again',
   },
 

@@ -457,11 +457,6 @@
   }
 }
 
-/* Its own height, whatever the grid gives the details: the engine watches it. */
-.detailsContent {
-  display: flow-root;
-}
-
 /* ---- pile: the button that covers the pile, and the only thing that gives it a size ---- */
 
 .pile {

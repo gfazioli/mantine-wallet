@@ -330,25 +330,30 @@ export const Wallet = factory<WalletFactory>((_props) => {
     }
   };
 
-  // `follows`: a card that a hand picks must not come out where the page does not show it.
-  const pick = (index: number, follows = false) => {
+  // What a hand asked for, `null` for the stack: the page scrolls to it once it is shown, however
+  // late the owner of the value says yes, and to nothing else.
+  const target = useRef<string | null>(undefined);
+
+  const pick = (index: number, byHand = false) => {
     const entry = entries[index];
     if (!entry || entry.disabled) {
       return;
     }
-    engine.remember(pile.current, follows);
+    engine.remember(pile.current);
     engine.askGyroscope();
+    target.current = byHand ? entry.value : undefined;
     if (out < 0) {
       setState({ view: 'stack', asked: entry.value });
     }
     commit(entry.value);
   };
 
-  const showStack = (follows = false) => {
+  const showStack = (byKey = false) => {
     if (out < 0) {
       return;
     }
-    engine.remember(pile.current, follows);
+    engine.remember(pile.current);
+    target.current = byKey ? null : undefined;
     if (allowDeselect) {
       commit(null);
     } else {
@@ -405,12 +410,17 @@ export const Wallet = factory<WalletFactory>((_props) => {
 
   // After every render: the engine compares, and does nothing when nothing changed.
   useIsomorphicEffect(() => {
-    engine.sync(
-      JSON.stringify([outValue, entries.map((entry) => entry.value)]),
-      JSON.stringify([cardWidth, ratio, stackOffset, pileOffset, peek, gap])
-    );
     const left = previousOut.current;
     previousOut.current = outValue;
+    const follows = left !== outValue && target.current === outValue;
+    if (left !== outValue) {
+      target.current = undefined;
+    }
+    engine.sync(
+      JSON.stringify([outValue, entries.map((entry) => entry.value)]),
+      JSON.stringify([cardWidth, ratio, stackOffset, pileOffset, peek, gap]),
+      follows
+    );
     if (left !== null && left !== outValue && inside.current) {
       const active = (stage.current!.getRootNode() as Document | ShadowRoot).activeElement;
       if (!active || !stage.current!.contains(active) || active.closest('[inert]')) {
@@ -460,7 +470,12 @@ export const Wallet = factory<WalletFactory>((_props) => {
         panel,
         setPanel,
         press: (index, byKey) => (index === out ? showStack(byKey) : pick(index, true)),
-        show: () => pick(chosen, true),
+        // A browser cannot point at a hidden field: it would refuse the form and say nothing.
+        onInvalid: (index) => {
+          if (index >= 0 && index === chosen && out < 0) {
+            pick(index, true);
+          }
+        },
         onControlFocus: setFocused,
         onControlKeyDown: handleControlKeyDown,
       }}

@@ -118,8 +118,9 @@ export class WalletEngine {
   private root: HTMLElement | null = null;
   private stage: HTMLElement | null = null;
   private items = new Map<HTMLElement, WalletItem>();
-  /** Each with its content, which has its own height also while the grid holds the element */
-  private details = new Map<HTMLElement, HTMLElement>();
+  private details = new Set<HTMLElement>();
+  /** The details on screen, and the height of what they held when they were measured */
+  private open: { element: HTMLElement; content: number } | null = null;
   private observer: ResizeObserver | null = null;
   private motion: MediaQueryList | null = null;
 
@@ -138,7 +139,6 @@ export class WalletEngine {
   private pin = '';
   private grows = false;
   private hinted = false;
-  private follows = false;
   private stale = false;
 
   private gyroscope = false;
@@ -153,7 +153,7 @@ export class WalletEngine {
     if (typeof ResizeObserver !== 'undefined') {
       const observer = new ResizeObserver(this.onResize);
       // Not the root: it changes on every frame of a move.
-      [stage, ...this.items.keys(), ...this.details.values()].forEach((element) =>
+      [stage, ...this.items.keys(), ...this.details].forEach((element) =>
         observer.observe(element)
       );
       this.observer = observer;
@@ -195,12 +195,12 @@ export class WalletEngine {
     };
   }
 
-  registerDetails(element: HTMLElement, content: HTMLElement) {
-    this.details.set(element, content);
-    this.observer?.observe(content);
+  registerDetails(element: HTMLElement) {
+    this.details.add(element);
+    this.observer?.observe(element);
     return () => {
       this.details.delete(element);
-      this.observer?.unobserve(content);
+      this.observer?.unobserve(element);
     };
   }
 
@@ -212,16 +212,17 @@ export class WalletEngine {
     return this.stage?.hasAttribute('data-moving') ?? false;
   }
 
+  /** The grid holds the details at a height: what they hold may have grown since. */
+  private get overflows() {
+    return this.open !== null && Math.abs(this.open.element.scrollHeight - this.open.content) > 1;
+  }
+
   private get raised() {
     return [...this.items.values()].find((item) => item.out);
   }
 
-  /**
-   * Call before a change of state: the pile may be raised by the pointer over its button. With
-   * `follows` the page scrolls, if it has to, to the card that comes out or goes back.
-   */
-  remember(pile: Element | null, follows: boolean) {
-    this.follows = follows;
+  /** Call before a change of state: the pile may be raised by the pointer over its button. */
+  remember(pile: Element | null) {
     this.hinted = Boolean(
       !this.moving && pile?.matches(':hover') && window.matchMedia?.('(hover: hover)').matches
     );
@@ -229,19 +230,19 @@ export class WalletEngine {
 
   /**
    * Call after every render. `pose` names what the wallet shows and `geometry` its sizes: a new pose
-   * is played, new sizes are only read, and the same ones cost nothing.
+   * is played, new sizes are only read, and the same ones cost nothing. With `follows` the page
+   * scrolls, if it has to, to the card that comes out or goes back.
    */
-  sync(pose: string, geometry: string) {
+  sync(pose: string, geometry: string, follows = false) {
     const first = this.pose === null;
     if (pose !== this.pose && !first) {
-      this.play();
+      this.play(follows);
     } else if (first || geometry !== this.geometry) {
       this.refresh();
     }
     this.pose = pose;
     this.geometry = geometry;
     this.hinted = false;
-    this.follows = false;
     this.updateGyroscope();
   }
 
@@ -251,8 +252,10 @@ export class WalletEngine {
     this.fullHeight = root.offsetHeight;
     const computed = getComputedStyle(stage);
     this.pin = `${parseFloat(computed.height) || stage.offsetHeight}px`;
-    // From the computed style and not from the prop: it may be a rem, or a breakpoint's.
-    const peek = parseFloat(computed.getPropertyValue('--wallet-peek'));
+    // From the computed style and not from the prop: it may be a rem, or a breakpoint's. In a shadow
+    // root `@property` does nothing, and the browser gives the formula back.
+    const pixels = parseFloat(computed.getPropertyValue('--wallet-peek'));
+    const peek = Number.isNaN(pixels) ? 56 : pixels;
     // All the reads, then the writes, or each card would have the browser lay out the page again.
     const resized: WalletItem[] = [];
     this.items.forEach((item) => {
@@ -271,10 +274,12 @@ export class WalletEngine {
         item.lean.jump(item.lean.to);
       }
     });
-    this.details.forEach((_content, element) => {
+    this.open = null;
+    this.details.forEach((element) => {
       if (element.hasAttribute('data-active')) {
         // Where they are to fade once they have left the layout.
-        const { offsetTop, offsetHeight } = element;
+        const { offsetTop, offsetHeight, scrollHeight } = element;
+        this.open = { element, content: scrollHeight };
         stage.style.setProperty('--wallet-details-top', `${offsetTop}px`);
         stage.style.setProperty('--wallet-details-height', `${offsetHeight}px`);
       }
@@ -302,7 +307,7 @@ export class WalletEngine {
   }
 
   /** A new pose: every card starts from where it is. */
-  private play() {
+  private play(follows: boolean) {
     const { root, stage } = this;
     if (!root || !stage) {
       return;
@@ -313,9 +318,14 @@ export class WalletEngine {
     const before = new Map<WalletItem, number>();
     this.items.forEach((item) => item.placed && before.set(item, item.top + item.y.x));
 
+    // Above the screen a height that changes on every frame makes Safari hold the page where it is,
+    // and nobody sees it.
+    const box = root.getBoundingClientRect();
+    const unseen = box.bottom < 0 || box.top > window.innerHeight;
+
     this.stale = false;
     this.measure(root, stage);
-    if (this.follows) {
+    if (follows) {
       this.follow(this.raised ?? wasOut);
     }
 
@@ -363,7 +373,7 @@ export class WalletEngine {
 
     this.height.x = from;
     this.height.to = this.fullHeight;
-    this.grows = Math.abs(from - this.fullHeight) > 0.5;
+    this.grows = !unseen && Math.abs(from - this.fullHeight) > 0.5;
     stage.setAttribute('data-moving', '');
     this.paint();
     this.wake();
@@ -401,7 +411,7 @@ export class WalletEngine {
   private tick = (now: number) => {
     const dt = this.last ? Math.min((now - this.last) / 1000, 0.05) : 1 / 60;
     this.last = now;
-    if (this.stale) {
+    if (this.stale || (this.moving && this.overflows)) {
       this.refresh();
     }
 
