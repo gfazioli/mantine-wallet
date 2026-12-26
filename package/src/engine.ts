@@ -239,7 +239,7 @@ export class WalletEngine {
   /** Reads the layout the style sheet has just made, with nothing of ours on it. */
   private measure(root: HTMLElement, stage: HTMLElement) {
     stage.style.height = '';
-    stage.style.marginBottom = '';
+    stage.style.removeProperty('margin-bottom');
     this.width = root.offsetWidth;
     this.fullHeight = root.offsetHeight;
     this.stageHeight = stage.offsetHeight;
@@ -431,7 +431,7 @@ export class WalletEngine {
     if (stage) {
       stage.removeAttribute('data-moving');
       stage.style.height = '';
-      stage.style.marginBottom = '';
+      stage.style.removeProperty('margin-bottom');
     }
     this.items.forEach(({ element, y, lean }) => {
       y.jump(0);
