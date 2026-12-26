@@ -68,7 +68,7 @@ At checkout one card pays, and it cannot be none. With `allowDeselect={false}` t
 
 <Demo data={demos.checkout} />
 
-A field in the details of another card would still be sent, and a required one would stop the form. Set `keepMounted={false}` on a `Wallet.Details` that holds fields, as above: they are in the page only while their card is the chosen one, the stack included. When a required field is empty and the stack is in view, the card comes out to show it.
+A field in the details of another card would still be sent, and a required one would stop the form. Set `keepMounted={false}` on a `Wallet.Details` that holds fields, as above: they are in the page only while their card is the chosen one, the stack included. When a required field of the chosen card is empty and the stack is in view, the card comes out to show it, also after a call to `form.checkValidity()`.
 
 ## Passes
 

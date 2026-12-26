@@ -31,7 +31,7 @@ function setup(count = 3) {
   engine.sync('stack', 'a');
 
   /** The layout of the style sheet with this card out. */
-  const raise = (out: number) => {
+  const raise = (out: number, follows = false) => {
     let rank = 0;
     cards.forEach(({ element }, index) => {
       element.toggleAttribute('data-out', index === out);
@@ -43,7 +43,7 @@ function setup(count = 3) {
     });
     size(root, { offsetHeight: 300 });
     size(stage, { offsetHeight: 300 });
-    engine.sync(`card ${out}`, 'a');
+    engine.sync(`card ${out}`, 'a', follows);
   };
   return { engine, root, stage, cards, raise, detach, size };
 }
@@ -200,7 +200,7 @@ describe('WalletEngine', () => {
       jest.runAllTimers();
       const pile = document.createElement('button');
       Object.assign(pile, { matches: () => hovered });
-      engine.remember(pile, false);
+      engine.remember(pile);
       raise(2);
       return Number(/rotateX\((-?[\d.]+)deg\)/.exec(cards[0].element.style.transform)![1]);
     };
@@ -226,6 +226,14 @@ describe('WalletEngine', () => {
       frames(1);
     }
     expect(last).toMatch(/rotateX\((89\.[5-9]|90\.[0-5])/);
+  });
+
+  it('knows a pile whose peek the browser gives back as a formula', () => {
+    const { stage, cards, raise } = setup();
+    stage.style.setProperty('--wallet-peek', 'calc(3.5rem * 1)'); // in a shadow root
+    raise(1);
+    frames(10);
+    expect(cards[0].element.style.transform).toMatch(/rotateX\(\d/);
   });
 
   it('puts a new card in its place at once', () => {
@@ -315,24 +323,28 @@ describe('the page that follows', () => {
     });
     raise(1);
     expect(scroll).not.toHaveBeenCalled();
-    engine.remember(null, true);
-    raise(2);
+    raise(2, true);
     expect(scroll).toHaveBeenCalledTimes(1);
     expect(scroll).toHaveBeenCalledWith(2, { block: 'nearest', inline: 'nearest', behavior });
     expect(transforms).toEqual(['']);
 
     // Back to the stack: the card that was out.
-    engine.remember(null, true);
     cards.forEach(({ element }) => element.removeAttribute('data-out'));
-    engine.sync('stack', 'a');
+    engine.sync('stack', 'a', true);
     expect(scroll).toHaveBeenLastCalledWith(2, expect.anything());
-
-    // Nothing changed, and what comes later is not of this hand.
-    engine.remember(null, true);
-    engine.sync('stack', 'a');
-    raise(0);
-    expect(scroll).toHaveBeenCalledTimes(2);
   });
+});
+
+it.each([
+  ['above', -400],
+  ['below', 800],
+])('takes its new height in one step %s the screen', (_name, top) => {
+  const { root, stage, cards, raise } = setup();
+  root.getBoundingClientRect = () => ({ top, bottom: top + 312 }) as DOMRect;
+  raise(1);
+  expect(stage).toHaveAttribute('data-moving');
+  expect(cards[1].element.style.transform).not.toBe('');
+  expect(stage.style.marginBottom).toBe('');
 });
 
 describe('sizes that change', () => {
@@ -357,24 +369,22 @@ describe('sizes that change', () => {
   function withDetails() {
     const view = setup();
     const details = document.createElement('div');
-    const content = document.createElement('div');
     details.toggleAttribute('data-active', true);
-    details.append(content);
     view.stage.append(details);
-    view.size(content, { offsetHeight: 60 });
-    const unregister = view.engine.registerDetails(details, content);
+    view.size(details, { scrollHeight: 60 });
+    const unregister = view.engine.registerDetails(details);
     /** The details, and all that is around them, are this much taller. */
     const grow = (by: number) => {
-      view.size(content, { offsetHeight: 60 + by });
+      view.size(details, { scrollHeight: 60 + by });
       view.size(view.root, { offsetHeight: 300 + by });
       view.size(view.stage, { offsetHeight: 300 + by });
     };
-    return { ...view, details, content, unregister, grow };
+    return { ...view, details, unregister, grow };
   }
 
   it('leaves details that grow at rest to the style sheet, and starts from there', () => {
-    const { stage, raise, grow, content, unregister } = withDetails();
-    expect(watched).toContain(content);
+    const { stage, raise, grow, details, unregister } = withDetails();
+    expect(watched).toContain(details);
     raise(1);
     jest.runAllTimers();
     grow(100);
@@ -384,7 +394,7 @@ describe('sizes that change', () => {
     raise(2); // 300px again, from 400
     expect(stage.style.marginBottom).toBe('100.00px');
     unregister();
-    expect(watched).not.toContain(content);
+    expect(watched).not.toContain(details);
   });
 
   it('keeps its distance from places that move in mid flight, from the next frame', () => {
@@ -393,16 +403,36 @@ describe('sizes that change', () => {
     [still.raise, raise].forEach((run) => run(1));
     frames(3);
     expect(stage.style.height).toBe('300px');
-    grow(100);
+    grow(100); // the stage is held, so only what the details hold tells
     size(cards[2].element, { offsetTop: 180 });
-    resize();
-    expect(stage.style.height).toBe('300px'); // not from the observer: it would loop
     frames(1);
     expect(stage.style.height).toBe('400px');
     expect(stage.style.marginBottom).toBe(still.stage.style.marginBottom);
     expect(cards[2].element.style.transform).toBe(still.cards[2].element.style.transform);
     jest.runAllTimers();
     expect(stage).not.toHaveAttribute('data-moving');
+  });
+
+  it('sets nothing from the observer in mid flight, which would loop it', () => {
+    const { cards, raise, size } = withDetails();
+    raise(1);
+    frames(3);
+    size(cards[0].element, { offsetHeight: 180 });
+    resize();
+    const height = () => cards[0].element.style.getPropertyValue('--wallet-item-height');
+    expect(height()).toBe('200px');
+    frames(1);
+    expect(height()).toBe('180px');
+  });
+
+  it('watches what was there before it was attached', () => {
+    const { stage, engine, cards, details, detach, root } = withDetails();
+    detach();
+    expect(watched.size).toBe(0);
+    engine.attach(root, stage);
+    [stage, details, ...cards.map(({ element }) => element)].forEach((element) =>
+      expect(watched).toContain(element)
+    );
   });
 
   it('holds the stage at the height the browser gave it, not at a rounded one', () => {

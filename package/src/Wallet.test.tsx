@@ -581,13 +581,49 @@ describe('Wallet.Details', () => {
   });
 
   it('come out with their card when a field in them stops the form', () => {
+    Element.prototype.scrollIntoView = jest.fn();
     render(checkout({ defaultView: 'stack' }));
     expect(out()).toBeNull();
     act(() => void screen.getByTestId<HTMLFormElement>('form').checkValidity());
     expect(out()).toBe('a');
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
     expect(field()!.closest('.mantine-Wallet-details')).not.toHaveAttribute('inert');
     act(() => void screen.getByTestId<HTMLFormElement>('form').checkValidity());
     expect(out()).toBe('a');
+    delete (Element.prototype as any).scrollIntoView;
+  });
+
+  it.each(['the card', 'the details'])('count a field in %s, and only of the choice', (where) => {
+    const onInvalidCapture = jest.fn();
+    const required = <input aria-label="Required" required />;
+    render(
+      <form data-testid="form">
+        <Wallet allowDeselect={false} defaultValue="a" defaultView="stack">
+          {NAMES.map((name) => (
+            <Wallet.Card
+              key={name}
+              value={name}
+              label={`Card ${name}`}
+              onInvalidCapture={onInvalidCapture}
+            >
+              {name === 'b' && where === 'the card' && required}
+            </Wallet.Card>
+          ))}
+          <Wallet.Details value="b" onInvalidCapture={onInvalidCapture}>
+            {where === 'the details' && required}
+          </Wallet.Details>
+        </Wallet>
+      </form>
+    );
+    const check = () => act(() => void screen.getByTestId<HTMLFormElement>('form').checkValidity());
+    check();
+    expect(out()).toBeNull();
+    act(() => control('a').focus());
+    key('ArrowDown'); // chooses b, in the stack
+    expect(out()).toBeNull();
+    check();
+    expect(out()).toBe('b');
+    expect(onInvalidCapture).toHaveBeenCalledTimes(2);
   });
 });
 
@@ -616,6 +652,38 @@ describe('the page', () => {
     fireEvent.click(control('b'), { detail: 0 });
     fireEvent.click(pile()!, { detail: 0 });
     expect(scroll).toHaveBeenCalledTimes(6);
+    // The card itself puts back as the pile does.
+    fireEvent.click(control('b'), { detail: 1 });
+    fireEvent.click(control('b'), { detail: 1 });
+    expect(scroll).toHaveBeenCalledTimes(7);
+    fireEvent.click(control('b'), { detail: 1 });
+    fireEvent.click(control('b'), { detail: 0 });
+    expect(scroll).toHaveBeenCalledTimes(9);
+  });
+
+  it('waits for an owner that answers late, and forgets what came to nothing', () => {
+    let set!: (value: string | null) => void;
+    function Demo() {
+      const [value, setValue] = useState<string | null>(null);
+      set = setValue;
+      return (
+        <Wallet value={value} onChange={(next) => setTimeout(() => setValue(next), 50)}>
+          {cards()}
+        </Wallet>
+      );
+    }
+    render(<Demo />);
+    fireEvent.click(control('d'));
+    expect(scroll).not.toHaveBeenCalled();
+    settle();
+    expect(out()).toBe('d');
+    expect(scroll).toHaveBeenCalledTimes(1);
+
+    key('End'); // it is out already
+    act(() => set('a'));
+    act(() => set('d'));
+    expect(out()).toBe('d');
+    expect(scroll).toHaveBeenCalledTimes(1);
   });
 
   it('stays where it is when nobody touched the wallet', () => {
@@ -631,6 +699,8 @@ describe('the page', () => {
     const { update } = render(<Demo />);
     act(() => wallet.select('c'));
     expect(out()).toBe('c');
+    act(() => wallet.next());
+    act(() => wallet.previous());
     act(() => wallet.showStack());
     update(<Demo value="d" />);
     expect(out()).toBe('d');
@@ -743,8 +813,8 @@ describe('cards that come and go', () => {
   it('gives the focus of a card that removes itself to another one', () => {
     const { update } = render(<Wallet defaultValue="b">{cards()}</Wallet>);
     act(() => screen.getByText('Inside b').focus());
-    update(<Wallet defaultValue="b">{cards(['a', 'c'])}</Wallet>);
-    expect(control('a')).toHaveFocus();
+    update(<Wallet defaultValue="b">{cards(['a', 'c'], ['a'])}</Wallet>);
+    expect(control('c')).toHaveFocus(); // the tab stop: the first that is not disabled
   });
 });
 

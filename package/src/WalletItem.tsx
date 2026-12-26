@@ -98,6 +98,7 @@ function Item({
   onPointerMove,
   onPointerLeave,
   onPointerCancel,
+  onInvalidCapture,
   ref,
   ...others
 }: WalletItemProps & { index: number }) {
@@ -195,6 +196,10 @@ function Item({
       onPointerCancel={(event) => {
         onPointerCancel?.(event);
         flatten();
+      }}
+      onInvalidCapture={(event) => {
+        onInvalidCapture?.(event);
+        ctx.onInvalid(index);
       }}
     >
       <div {...getStyles('shadow', part)} />

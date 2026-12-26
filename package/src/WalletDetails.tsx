@@ -11,7 +11,7 @@ import { useIsomorphicEffect, useMergedRef } from '@mantine/hooks';
 import React, { useId, useRef } from 'react';
 import { useWalletContext } from './Wallet.context';
 
-export type WalletDetailsStylesNames = 'details' | 'detailsContent';
+export type WalletDetailsStylesNames = 'details';
 
 export interface WalletDetailsProps
   extends BoxProps, CompoundStylesApiProps<WalletDetailsFactory>, ElementProps<'div'> {
@@ -68,13 +68,12 @@ function Panel({
   active: boolean;
   ref?: React.Ref<HTMLDivElement>;
 }) {
-  const { engine, chosen, getStyles, id: walletId, setPanel, show } = useWalletContext();
+  const { engine, getStyles, id: walletId, onInvalid, setPanel } = useWalletContext();
   const element = useRef<HTMLDivElement>(null);
-  const content = useRef<HTMLDivElement>(null);
   const ownId = useId();
   const id = userId ?? ownId;
 
-  useIsomorphicEffect(() => engine.registerDetails(element.current!, content.current!), [engine]);
+  useIsomorphicEffect(() => engine.registerDetails(element.current!), [engine]);
 
   useIsomorphicEffect(() => {
     if (!active) {
@@ -96,15 +95,10 @@ function Panel({
       ref={useMergedRef(element, ref)}
       onInvalidCapture={(event: React.InvalidEvent<HTMLDivElement>) => {
         onInvalidCapture?.(event);
-        // A browser cannot point at a hidden field: it would refuse the form and say nothing.
-        if (!active && owner >= 0 && owner === chosen) {
-          show();
-        }
+        onInvalid(owner);
       }}
     >
-      <div {...getStyles('detailsContent', { classNames, styles })} ref={content}>
-        {children}
-      </div>
+      {children}
     </Box>
   );
 }
