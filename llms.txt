@@ -1,0 +1,4473 @@
+# @gfazioli/mantine-wallet
+
+> A stack of cards and passes: the one you pick rises, tilts and catches the light while the rest fall into a pile.
+
+- Version: 1.0.2
+- Install: `npm install @gfazioli/mantine-wallet`
+- Import: `import { Wallet } from '@gfazioli/mantine-wallet';`
+- Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-wallet/styles.css';`
+- Requires: @mantine/core >=9.0.0, @mantine/hooks >=9.0.0, react ^19.x, react-dom ^19.x
+- Documentation: https://gfazioli.github.io/mantine-wallet/
+- Source: https://github.com/gfazioli/mantine-wallet
+
+`Demo.tsx`:
+
+```tsx
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { Text } from '@mantine/core';
+import { IconCup, IconLeaf, IconMoonFilled, IconRipple, IconWind } from '@tabler/icons-react';
+import {
+  Barcode,
+  Chip,
+  Contours,
+  Facts,
+  Field,
+  Head,
+  Line,
+  Orchard,
+  Route,
+  Routes,
+  Stamps,
+  Steam,
+  Waves,
+} from './kit';
+
+function Demo() {
+  return (
+    <Wallet cardWidth={360} mx="auto">
+      <Wallet.Card
+        value="fernhollow"
+        label="Fernhollow, credit card ending in 4821"
+        color="gray.8"
+        artwork={<Contours />}
+      >
+        <Head icon={<IconLeaf size={20} />} name="Fernhollow" kind="Credit" />
+        <Chip />
+        <Text ff="monospace" mt="auto">
+          •••• •••• •••• 4821
+        </Text>
+        <Line>
+          <Field label="Card holder">Mara Ellison</Field>
+          <Field label="Expires" end>
+            09/29
+          </Field>
+        </Line>
+      </Wallet.Card>
+
+      <Wallet.Pass
+        value="windrow"
+        label="Windrow Air, boarding pass Lisbon to Oslo"
+        color="indigo"
+        artwork={<Routes />}
+        stub={<Barcode />}
+      >
+        <Head icon={<IconWind size={20} />} name="Windrow Air" kind="Boarding pass" />
+        <Route from={['Lisbon', 'LIS']} to={['Oslo', 'OSL']} />
+        <Line>
+          <Field label="Gate">B22</Field>
+          <Field label="Boards">10:45</Field>
+          <Field label="Seat" end>
+            14A
+          </Field>
+        </Line>
+      </Wallet.Pass>
+
+      <Wallet.Card
+        value="orchard"
+        label="Night Orchard, concert ticket for 14 March"
+        color="yellow.5"
+        artwork={<Orchard />}
+      >
+        <Head icon={<IconMoonFilled size={18} />} name="Night Orchard" kind="Ticket" />
+        <Text fz={27} fw={800} lh={1.02} mt="auto">
+          Live at the
+          <br />
+          Glasshouse
+        </Text>
+        <Line>
+          <Field label="Doors">14 Mar, 19:30</Field>
+          <Field label="Row" end>
+            F 12
+          </Field>
+        </Line>
+      </Wallet.Card>
+
+      <Wallet.Card
+        value="kettle"
+        label="Slow Kettle, coffee card with 7 of 10 stamps"
+        color="teal.9"
+        artwork={<Steam />}
+      >
+        <Head icon={<IconCup size={20} />} name="Slow Kettle" kind="Coffee card" />
+        <Stamps count={7} of={10} />
+        <Line>
+          <Field label="Next free cup">3 to go</Field>
+        </Line>
+      </Wallet.Card>
+
+      <Wallet.Card
+        value="tideline"
+        label="Tideline, swim club membership"
+        color="pink"
+        artwork={<Waves />}
+      >
+        <Head icon={<IconRipple size={20} />} name="Tideline" kind="Member" />
+        <Line>
+          <Field label="Swim club">Mara Ellison</Field>
+          <Field label="Lane" end>
+            4
+          </Field>
+        </Line>
+      </Wallet.Card>
+
+      <Wallet.Details value="fernhollow">
+        <Facts
+          rows={[
+            ['Slow Kettle, coffee', '€ 3.40'],
+            ['Tideline, day swim', '€ 9.00'],
+            ['Windrow Air, refund', '+ € 48.00'],
+          ]}
+        />
+      </Wallet.Details>
+      <Wallet.Details value="windrow">
+        <Facts
+          rows={[
+            ['Flight', 'WA 208'],
+            ['Terminal', '1'],
+            ['Baggage', '1 × 23 kg'],
+          ]}
+        />
+      </Wallet.Details>
+      <Wallet.Details value="orchard">
+        <Facts
+          rows={[
+            ['Section', 'Stalls'],
+            ['Order', 'A-20417'],
+            ['Entrance', 'North gate'],
+          ]}
+        />
+      </Wallet.Details>
+      <Wallet.Details value="kettle">
+        <Facts
+          rows={[
+            ['Last visit', 'Today, 08:12'],
+            ['Member since', '2024'],
+            ['Favourite', 'Flat white'],
+          ]}
+        />
+      </Wallet.Details>
+      <Wallet.Details value="tideline">
+        <Facts
+          rows={[
+            ['Plan', 'Mornings'],
+            ['Next session', 'Tue, 07:00'],
+            ['Renews', '1 June'],
+          ]}
+        />
+      </Wallet.Details>
+    </Wallet>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+## Installation
+
+```bash
+npm install @gfazioli/mantine-wallet
+```
+
+After installation import package styles at the root of your application:
+
+```tsx
+import '@gfazioli/mantine-wallet/styles.css';
+```
+
+You can import styles within a layer `@layer mantine-wallet` by importing `@gfazioli/mantine-wallet/styles.layer.css` file.
+
+```tsx
+import '@gfazioli/mantine-wallet/styles.layer.css';
+```
+
+## Usage
+
+A `Wallet` holds cards. In the stack you read the first line of each one. Pick a card and it rises, and the others fall into a pile. Press the pile, or the card itself, and the stack comes back.
+
+- `Wallet.Card` is a card, and `Wallet.Pass` a card with a tear line. Both need a `value` and a `label`, which is the name a screen reader says.
+- `Wallet.Details` is what you see under a card while it is out. It is a child of `Wallet`, tied to its card by the same `value`.
+
+A component of your own can wrap any of them. `Wallet` reads `value`, `label` and `disabled` from its children, so give them to the wrapper too.
+
+To choose from a deck where every item looks alike, one behind the other, see [Mantine Depth Select](https://gfazioli.github.io/mantine-depth-select/). A `Wallet` shows them all at once, and what you pick opens.
+
+Change the props to see which distance each of them owns:
+
+`Demo.tsx`:
+
+```tsx
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { Head } from './kit';
+
+const cards = [
+  { value: 'fernhollow', name: 'Fernhollow', kind: 'Credit', color: 'gray.8' },
+  { value: 'windrow', name: 'Windrow Air', kind: 'Miles', color: 'indigo' },
+  { value: 'orchard', name: 'Night Orchard', kind: 'Season ticket', color: 'yellow.5' },
+  { value: 'kettle', name: 'Slow Kettle', kind: 'Coffee card', color: 'teal.9' },
+  { value: 'tideline', name: 'Tideline', kind: 'Member', color: 'pink' },
+];
+
+function Demo() {
+  return (
+    <Wallet mx="auto">
+      {cards.map((card) => (
+        <Wallet.Card
+          key={card.value}
+          value={card.value}
+          label={`${card.name}, ${card.kind}`}
+          color={card.color}
+        >
+          <Head name={card.name} kind={card.kind} />
+        </Wallet.Card>
+      ))}
+    </Wallet>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+`stackOffset` belongs to the stack, `pileOffset` and `peek` to the pile. `ratio` sets the least height of a card: a card with more content grows, and in the pile every height is seen the same.
+
+## Controlled
+
+`value` is the card that is out, and `null` is the stack:
+
+```tsx
+import { useState } from 'react';
+import { Wallet } from '@gfazioli/mantine-wallet';
+
+function Demo() {
+  const [value, setValue] = useState<string | null>(null);
+
+  return (
+    <Wallet value={value} onChange={setValue}>
+      {/* ... */}
+    </Wallet>
+  );
+}
+```
+
+## Something is always chosen
+
+At checkout one card pays, and it cannot be none. With `allowDeselect={false}` the cards are radios: the pile shows the stack again, the choice stays, marked with a check, and `onChange` runs only for another card. Set `defaultView="stack"` to start from the stack.
+
+`name` adds a hidden input, so the choice is sent with the form:
+
+`Demo.tsx`:
+
+```tsx
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { Button, Group, SimpleGrid, Stack, Text, TextInput } from '@mantine/core';
+import { IconLeaf, IconRipple } from '@tabler/icons-react';
+import { useState } from 'react';
+import { Chip, Contours, Facts, Field, Head, Line, Waves } from './kit';
+
+function Demo() {
+  const [sent, setSent] = useState('Nothing sent yet');
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        setSent(`method=${data.get('method')}, code=${data.get('code')}`);
+      }}
+    >
+      <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xl">
+        <Wallet
+          name="method"
+          allowDeselect={false}
+          defaultValue="fernhollow"
+          ariaLabel="Payment method"
+        >
+          <Wallet.Card
+            value="points"
+            label="Tideline points, not enough for this order"
+            color="cyan"
+            disabled
+          >
+            <Head name="Tideline points" kind="Not enough" />
+          </Wallet.Card>
+          <Wallet.Card
+            value="tideline"
+            label="Tideline, debit card ending in 7710"
+            color="pink"
+            artwork={<Waves />}
+          >
+            <Head icon={<IconRipple size={20} />} name="Tideline" kind="Debit" />
+            <Text ff="monospace" mt="auto">
+              •••• 7710
+            </Text>
+            <Line>
+              <Field label="Card holder">Mara Ellison</Field>
+              <Field label="Expires" end>
+                02/28
+              </Field>
+            </Line>
+          </Wallet.Card>
+          <Wallet.Card
+            value="fernhollow"
+            label="Fernhollow, credit card ending in 4821"
+            color="gray.8"
+            artwork={<Contours />}
+          >
+            <Head icon={<IconLeaf size={20} />} name="Fernhollow" kind="Credit" />
+            <Chip />
+            <Text ff="monospace" mt="auto">
+              •••• 4821
+            </Text>
+            <Line>
+              <Field label="Card holder">Mara Ellison</Field>
+              <Field label="Expires" end>
+                09/29
+              </Field>
+            </Line>
+          </Wallet.Card>
+
+          {/* Fields of a card that is not out must not be sent: they are not mounted. */}
+          {['tideline', 'fernhollow'].map((card) => (
+            <Wallet.Details key={card} value={card} keepMounted={false}>
+              <TextInput label="Security code" name="code" placeholder="123" required />
+            </Wallet.Details>
+          ))}
+        </Wallet>
+
+        <Stack>
+          <Text fw={700}>Two tickets, Night Orchard</Text>
+          <Facts
+            rows={[
+              ['Tickets', '€ 64.00'],
+              ['Service', '€ 3.50'],
+              ['Total', '€ 67.50'],
+            ]}
+          />
+          <Group>
+            <Button type="submit">Pay € 67.50</Button>
+            <Text size="sm">{sent}</Text>
+          </Group>
+        </Stack>
+      </SimpleGrid>
+    </form>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+A field in the details of another card would still be sent, and a required one would stop the form. Set `keepMounted={false}` on a `Wallet.Details` that holds fields, as above: they are in the page only while their card is the chosen one, the stack included. When a required field of the chosen card is empty and the stack is in view, the card comes out to show it, also after a call to `form.checkValidity()`.
+
+## Passes
+
+`Wallet.Pass` has a tear line. `stub` is what lies below it and `stubSize` its height. The notches are cut out of the card, and so are the holes of `perforation="holes"`: any background shows through them, and the shadow follows.
+
+`Demo.tsx`:
+
+```tsx
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { Box, Group, SimpleGrid, Text } from '@mantine/core';
+import { IconMoonFilled, IconWind } from '@tabler/icons-react';
+import { Barcode, Field, Head, Line, Orchard, Route, Routes } from './kit';
+
+const dots = 'radial-gradient(circle, var(--mantine-color-dimmed) 1.5px, transparent 2px)';
+
+function Demo() {
+  return (
+    <SimpleGrid cols={{ base: 1, md: 3 }} spacing="md">
+      <Box p="lg" style={{ background: `${dots} 0 0 / 16px 16px` }}>
+        <Wallet defaultValue="windrow" mx="auto">
+          <Wallet.Pass
+            value="windrow"
+            label="Windrow Air, boarding pass Lisbon to Oslo"
+            color="indigo"
+            artwork={<Routes />}
+            stub={<Barcode />}
+          >
+            <Head icon={<IconWind size={20} />} name="Windrow Air" kind="Pass" />
+            <Route from={['Lisbon', 'LIS']} to={['Oslo', 'OSL']} />
+          </Wallet.Pass>
+        </Wallet>
+      </Box>
+
+      <Box p="lg" bg="linear-gradient(200deg, #ffd8a8, #faa2c1 42%, #9775fa)">
+        <Wallet defaultValue="orchard" mx="auto">
+          <Wallet.Pass
+            value="orchard"
+            label="Night Orchard, concert ticket for 14 March"
+            color="grape"
+            perforation="holes"
+            stubSize={72}
+            artwork={<Orchard ink="#fff" />}
+            stub={
+              <Group justify="space-between" w="100%">
+                <Field label="Doors">14 Mar, 19:30</Field>
+                <Field label="Row" end>
+                  F 12
+                </Field>
+              </Group>
+            }
+          >
+            <Head icon={<IconMoonFilled size={18} />} name="Night Orchard" kind="Ticket" />
+            <Text fz={27} fw={800} lh={1.02} mt="auto" py="md">
+              Live at the
+              <br />
+              Glasshouse
+            </Text>
+          </Wallet.Pass>
+        </Wallet>
+      </Box>
+
+      <Box p="lg" bg="var(--mantine-color-default-hover)">
+        <Wallet defaultValue="parcel" mx="auto">
+          <Wallet.Pass
+            value="parcel"
+            label="Parcel locker 17, held until Friday"
+            notch={16}
+            perforation={false}
+            stubSize={72}
+            stub={
+              <Group justify="space-between" w="100%">
+                <Field label="Ready since">Today, 09:40</Field>
+                <Field label="Held until" end>
+                  Friday
+                </Field>
+              </Group>
+            }
+          >
+            <Head name="Parcel locker" kind="Pickup" />
+            <Line>
+              <Field label="Locker">17</Field>
+              <Field label="Code" end>
+                4 08 2
+              </Field>
+            </Line>
+          </Wallet.Pass>
+        </Wallet>
+      </Box>
+    </SimpleGrid>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+The stub takes any content. Here is a real code from [Mantine QR Code](https://gfazioli.github.io/mantine-qr-code/):
+
+`Demo.tsx`:
+
+```tsx
+import { QRCode } from '@gfazioli/mantine-qr-code';
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { Box, Group, Stack } from '@mantine/core';
+import { IconRipple } from '@tabler/icons-react';
+import { Field, Head, Line, Waves } from './kit';
+import '@gfazioli/mantine-qr-code/styles.css';
+
+function Demo() {
+  return (
+    <Wallet defaultValue="pass" mx="auto">
+      <Wallet.Pass
+        value="pass"
+        label="Tideline, swim club membership"
+        color="pink"
+        artwork={<Waves />}
+        stubSize={132}
+        stub={
+          <Group justify="space-between" w="100%" wrap="nowrap">
+            <Stack gap="xs">
+              <Field label="Member">Mara Ellison</Field>
+              <Field label="Number">TL-20417</Field>
+            </Stack>
+            {/* White on every side, or a scanner cannot find the code. */}
+            <Box bg="white" p={8} style={{ borderRadius: 4 }}>
+              <QRCode value="https://mantine-extensions.vercel.app" size={96} color="black" />
+            </Box>
+          </Group>
+        }
+      >
+        <Head icon={<IconRipple size={20} />} name="Tideline" kind="Member" />
+        <Line>
+          <Field label="Plan">Mornings</Field>
+          <Field label="Lane" end>
+            4
+          </Field>
+        </Line>
+      </Wallet.Pass>
+    </Wallet>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+## Colors
+
+`color` takes a key of `theme.colors` or any CSS color. The fill and the color of the text both come from it: the lightness is moved until the text reads, and the hue stays. The light that crosses the card is tuned for the same contrast. With `autoContrast={false}` the text is always white, on a fill dark enough for it. A CSS name such as `gold` and a CSS variable always get white text: for black text use a theme key, a hex or an `rgb()`.
+
+`Demo.tsx`:
+
+```tsx
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { ColorInput, Stack, Switch, Text } from '@mantine/core';
+import { useState } from 'react';
+import { Field, Head, Line } from './kit';
+
+const swatches = ['#1971c2', '#0ca678', '#fab005', '#f76707', '#e64980', '#7048e8', '#212529'];
+
+function Demo() {
+  const [color, setColor] = useState('#fab005');
+  const [autoContrast, setAutoContrast] = useState(true);
+
+  return (
+    <Stack maw={340} mx="auto" gap="lg">
+      <ColorInput
+        label="color"
+        value={color}
+        onChange={(next) => next && setColor(next)}
+        swatches={swatches}
+        withEyeDropper={false}
+      />
+      <Switch
+        label="autoContrast"
+        checked={autoContrast}
+        onChange={(event) => setAutoContrast(event.currentTarget.checked)}
+      />
+      <Wallet defaultValue="card" autoContrast={autoContrast}>
+        <Wallet.Card value="card" label="Sample card" color={color}>
+          <Head name="Any color" kind="Sample" />
+          <Text ff="monospace" mt="auto">
+            •••• 0000
+          </Text>
+          <Line>
+            <Field label="Fill and text">From one prop</Field>
+          </Line>
+        </Wallet.Card>
+      </Wallet>
+    </Stack>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+To paint the card yourself, set `--wallet-fill` and `--wallet-text` on it. The contrast is then yours to check.
+
+`artwork` is a picture, an SVG or any decoration painted under the light. An `img` or an `svg` covers the card. Screen readers skip it.
+
+## Plain cards
+
+Without `color` a card is a plain surface of your theme. While a card is out you can use what it holds, buttons and links included:
+
+`Demo.tsx`:
+
+```tsx
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { Button } from '@mantine/core';
+import { Field, Head, Line } from './kit';
+
+const tiers = [
+  { value: 'free', name: 'Free', price: '€ 0 a month', seats: '1', projects: '3' },
+  { value: 'team', name: 'Team', price: '€ 12 a month', seats: '10', projects: 'Unlimited' },
+  { value: 'studio', name: 'Studio', price: '€ 40 a month', seats: '50', projects: 'Unlimited' },
+];
+
+function Demo() {
+  return (
+    <Wallet defaultValue="team" ariaLabel="Plans" mx="auto">
+      {tiers.map((plan) => (
+        <Wallet.Card key={plan.value} value={plan.value} label={`${plan.name}, ${plan.price}`}>
+          <Head name={plan.name} kind={plan.price} />
+          <Line>
+            <Field label="Seats">{plan.seats}</Field>
+            <Field label="Projects" end>
+              {plan.projects}
+            </Field>
+          </Line>
+          <Button fullWidth mt="md">
+            Choose {plan.name}
+          </Button>
+        </Wallet.Card>
+      ))}
+    </Wallet>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+## Many cards
+
+The strips of the stack shrink to fit the height you set, down to 36px. A pile is never thicker than 40px, however many there are:
+
+`Demo.tsx`:
+
+```tsx
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { Text } from '@mantine/core';
+import { Head } from './kit';
+
+const colors = [
+  'gray.8',
+  'indigo',
+  'blue',
+  'cyan',
+  'teal',
+  'green',
+  'lime',
+  'yellow',
+  'orange',
+  'red',
+  'pink',
+  'grape',
+];
+
+function Demo() {
+  return (
+    <Wallet h={620} ariaLabel="API keys" mx="auto">
+      {colors.map((color, i) => (
+        <Wallet.Card
+          key={color}
+          value={`key-${i + 1}`}
+          label={`API key ${i + 1}`}
+          color={color}
+        >
+          <Head name={`Key ${i + 1}`} kind="API key" />
+          <Text ff="monospace" mt="auto">
+            sample-key-{i + 1}
+          </Text>
+        </Wallet.Card>
+      ))}
+    </Wallet>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+## Long details
+
+In a fixed height the details scroll, and the pile stays at the bottom. A `Wallet.Details` with no `value` is shown under every card that has no details of its own:
+
+`Demo.tsx`:
+
+```tsx
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { Text } from '@mantine/core';
+import { Facts, Head } from './kit';
+
+const payments = Array.from({ length: 14 }, (_, i): [string, string] => [
+  `Payment ${i + 1}`,
+  `€ ${(3.4 + i * 1.7).toFixed(2)}`,
+]);
+
+const cards = [
+  { value: 'fernhollow', name: 'Fernhollow', kind: 'Credit', color: 'gray.8', number: '4821' },
+  { value: 'tideline', name: 'Tideline', kind: 'Debit', color: 'pink', number: '7710' },
+  { value: 'kettle', name: 'Slow Kettle', kind: 'Prepaid', color: 'teal.9', number: '0093' },
+];
+
+function Demo() {
+  return (
+    <Wallet h={520} defaultValue="fernhollow" mx="auto">
+      {cards.map((card) => (
+        <Wallet.Card
+          key={card.value}
+          value={card.value}
+          label={`${card.name}, card ending in ${card.number}`}
+          color={card.color}
+        >
+          <Head name={card.name} kind={card.kind} />
+          <Text ff="monospace" mt="auto">
+            •••• {card.number}
+          </Text>
+        </Wallet.Card>
+      ))}
+      {/* With no value: the same details under any card. tabIndex lets the keyboard scroll them. */}
+      <Wallet.Details tabIndex={0}>
+        <Facts rows={payments} />
+      </Wallet.Details>
+    </Wallet>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+With no height set, the wallet grows and shrinks with what it shows, and the page below moves with it. When a reader picks a card and its place is off the screen, the page scrolls to it. A change of `value` or the controller never scrolls the page. The scroll stops clear of the header of an `AppShell`; under a sticky header of your own, set `scroll-padding-top` on the page.
+
+## Controller
+
+`useWallet` returns a controller with `select`, `next`, `previous` and `showStack`, for buttons that live outside the wallet:
+
+`Demo.tsx`:
+
+```tsx
+import { useWallet, Wallet } from '@gfazioli/mantine-wallet';
+import { Button, Group, Stack, Text } from '@mantine/core';
+import { useState } from 'react';
+import { Head } from './kit';
+
+const cards = [
+  { value: 'mon', name: 'Monday', color: 'indigo' },
+  { value: 'tue', name: 'Tuesday', color: 'cyan.8' },
+  { value: 'wed', name: 'Wednesday', color: 'teal.8' },
+  { value: 'thu', name: 'Thursday', color: 'orange' },
+];
+
+function Demo() {
+  const wallet = useWallet();
+  const [value, setValue] = useState<string | null>(null);
+
+  return (
+    <Stack gap="lg">
+      <Group justify="center">
+        <Button variant="default" onClick={wallet.previous}>
+          Previous
+        </Button>
+        <Button variant="default" onClick={wallet.next}>
+          Next
+        </Button>
+        <Button variant="default" onClick={wallet.showStack} disabled={value === null}>
+          Show all
+        </Button>
+      </Group>
+      <Wallet
+        controller={wallet}
+        value={value}
+        onChange={setValue}
+        ariaLabel="Lunch vouchers"
+        mx="auto"
+      >
+        {cards.map((card) => (
+          <Wallet.Card
+            key={card.value}
+            value={card.value}
+            label={`Lunch voucher, ${card.name}`}
+            color={card.color}
+          >
+            <Head name={card.name} kind="Lunch voucher" />
+            <Text fz={38} fw={300} mt="auto">
+              € 8.00
+            </Text>
+          </Wallet.Card>
+        ))}
+      </Wallet>
+    </Stack>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+## A card with a back
+
+Any component can live in a card. This one turns part of it over with [Mantine Flip](https://gfazioli.github.io/mantine-flip/):
+
+`Demo.tsx`:
+
+```tsx
+import { Flip } from '@gfazioli/mantine-flip';
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { Button, Text } from '@mantine/core';
+import { Head } from './kit';
+import '@gfazioli/mantine-flip/styles.css';
+
+function Demo() {
+  return (
+    <Wallet defaultValue="fernhollow" mx="auto">
+      <Wallet.Card value="kettle" label="Slow Kettle, coffee card" color="teal.9">
+        <Head name="Slow Kettle" kind="Coffee card" />
+      </Wallet.Card>
+      <Wallet.Card
+        value="fernhollow"
+        label="Fernhollow, credit card ending in 4821"
+        color="violet"
+      >
+        <Head name="Fernhollow" kind="Credit" />
+        <Flip w="100%" h={120} mt="auto">
+          <Flip.Front>
+            <Text ff="monospace" py="lg">
+              •••• •••• •••• 4821
+            </Text>
+            <Flip.Target>
+              <Button size="xs" variant="white" color="dark">
+                Show the security code
+              </Button>
+            </Flip.Target>
+          </Flip.Front>
+          <Flip.Back>
+            <Text ff="monospace" py="lg">
+              Security code 123
+            </Text>
+            <Flip.Target>
+              <Button size="xs" variant="white" color="dark">
+                Hide it
+              </Button>
+            </Flip.Target>
+          </Flip.Back>
+        </Flip>
+      </Wallet.Card>
+    </Wallet>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+## Tilt with the device
+
+With `gyroscopeEnabled` the card that is out tilts with the phone too. iOS asks for permission at the first card that is pressed; without it the finger still tilts the card. Browsers give the orientation only to pages served over HTTPS.
+
+`Demo.tsx`:
+
+```tsx
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { IconWind } from '@tabler/icons-react';
+import { Barcode, Field, Head, Line, Route, Routes } from './kit';
+
+function Demo() {
+  return (
+    <Wallet gyroscopeEnabled mx="auto">
+      <Wallet.Card value="lounge" label="Windrow Air, lounge card" color="gray.8">
+        <Head name="Windrow Lounge" kind="Member" />
+      </Wallet.Card>
+      <Wallet.Pass
+        value="windrow"
+        label="Windrow Air, boarding pass Lisbon to Oslo"
+        color="indigo"
+        artwork={<Routes />}
+        stub={<Barcode />}
+      >
+        <Head icon={<IconWind size={20} />} name="Windrow Air" kind="Boarding pass" />
+        <Route from={['Lisbon', 'LIS']} to={['Oslo', 'OSL']} />
+        <Line>
+          <Field label="Gate">B22</Field>
+          <Field label="Seat" end>
+            14A
+          </Field>
+        </Line>
+      </Wallet.Pass>
+    </Wallet>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+## Responsive
+
+`cardWidth`, `ratio`, `stackOffset`, `pileOffset` and `peek` take an object with a value for each breakpoint. They become media queries: nothing renders again when the window changes.
+
+`Demo.tsx`:
+
+```tsx
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { Text } from '@mantine/core';
+import { Head } from './kit';
+
+const cards = [
+  { value: 'free', name: 'Free', color: 'gray.8' },
+  { value: 'team', name: 'Team', color: 'blue' },
+  { value: 'studio', name: 'Studio', color: 'grape' },
+];
+
+function Demo() {
+  return (
+    <Wallet
+      cardWidth={{ base: 240, sm: 320, lg: 400 }}
+      stackOffset={{ base: 48, sm: 56, lg: 64 }}
+      peek={{ base: 40, lg: 64 }}
+      mx="auto"
+    >
+      {cards.map((card) => (
+        <Wallet.Card key={card.value} value={card.value} label={card.name} color={card.color}>
+          <Head name={card.name} kind="Plan" />
+          <Text size="sm" mt="auto">
+            Resize the window
+          </Text>
+        </Wallet.Card>
+      ))}
+    </Wallet>
+  );
+}
+```
+
+`kit.tsx`:
+
+```tsx
+import { Box, Group, Paper, Stack, Text } from '@mantine/core';
+import { type ReactNode } from 'react';
+
+/** First line of a card: what it is, and its kind. The strip you read in the stack. */
+export function Head({ icon, name, kind }: { icon?: ReactNode; name: string; kind: string }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="xs" h={24}>
+      <Group gap={8} wrap="nowrap">
+        {icon}
+        <Text fw={700} style={{ whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      </Group>
+      <Text size="xs" fw={600} style={{ whiteSpace: 'nowrap' }}>
+        {kind}
+      </Text>
+    </Group>
+  );
+}
+
+/** A small label over its value. */
+export function Field({
+  label,
+  children,
+  end,
+}: {
+  label: string;
+  children: ReactNode;
+  end?: boolean;
+}) {
+  return (
+    <Box ta={end ? 'end' : undefined} lh={1.3}>
+      <Text fz={11} fw={500} lh="inherit">
+        {label}
+      </Text>
+      <Text size="sm" fw={650} lh="inherit">
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** Fields on one line, at the bottom of the card. */
+export function Line({ children }: { children: ReactNode }) {
+  return (
+    <Group justify="space-between" wrap="nowrap" gap="sm" mt="auto" pt={14}>
+      {children}
+    </Group>
+  );
+}
+
+/** Two columns of facts, for Wallet.Details. */
+export function Facts({ rows }: { rows: [string, string][] }) {
+  return (
+    <Paper withBorder radius="md">
+      {rows.map(([name, value], i) => (
+        <Group
+          key={name}
+          justify="space-between"
+          wrap="nowrap"
+          px={14}
+          py={9}
+          style={i > 0 ? { borderTop: '1px solid var(--mantine-color-default-border)' } : undefined}
+        >
+          <Text size="sm">{name}</Text>
+          <Text size="sm" fw={600}>
+            {value}
+          </Text>
+        </Group>
+      ))}
+    </Paper>
+  );
+}
+
+export function Route({ from, to }: { from: [string, string]; to: [string, string] }) {
+  const stop = ([city, code]: [string, string], end = false) => (
+    <Stack gap={0} align={end ? 'flex-end' : 'flex-start'}>
+      <Text fz={11} fw={500}>
+        {city}
+      </Text>
+      <Text fz={38} fw={300} lh={1}>
+        {code}
+      </Text>
+    </Stack>
+  );
+  return (
+    <Group justify="space-between" wrap="nowrap" py={14}>
+      {stop(from)}
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+        <path d="M21.5 12c0-.9-.9-1.5-2-1.5H14L9 2.5H7l2.5 8H5L3.2 8H1.7l1.2 4-1.2 4h1.5L5 13.5h4.5l-2.5 8h2l5-8h5.5c1.1 0 2-.6 2-1.5Z" />
+      </svg>
+      {stop(to, true)}
+    </Group>
+  );
+}
+
+export function Chip() {
+  return (
+    <Box
+      w={40}
+      h={30}
+      mt={14}
+      style={{ borderRadius: 7, background: 'linear-gradient(135deg, #f3dc9b, #b98f3a)' }}
+    />
+  );
+}
+
+export function Stamps({ count, of }: { count: number; of: number }) {
+  return (
+    <Box
+      role="img"
+      aria-label={`${count} of ${of} stamps`}
+      mt="auto"
+      style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 24px)', gap: '8px 10px' }}
+    >
+      {Array.from({ length: of }, (_, i) => (
+        <Box
+          key={i}
+          h={24}
+          style={{
+            borderRadius: '50%',
+            border: `1.5px ${i < count ? 'solid' : 'dashed'} currentColor`,
+            background: i < count ? 'currentColor' : undefined,
+          }}
+        />
+      ))}
+    </Box>
+  );
+}
+
+/** A pattern of bars: it encodes nothing. */
+export function Barcode() {
+  let seed = 7;
+  const random = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  const bars: { x: number; width: number }[] = [];
+  let x = 0;
+  for (let i = 0; i < 58; i++) {
+    const width = 1 + Math.floor(random() * 3);
+    bars.push({ x, width });
+    x += width + 1 + Math.floor(random() * 2);
+  }
+  return (
+    <Box bg="white" w="100%" h={52} px={12} py={7} style={{ borderRadius: 4 }}>
+      <svg
+        width="100%"
+        height="100%"
+        viewBox={`0 0 ${x} 40`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label="Sample barcode"
+      >
+        {bars.map((bar) => (
+          <rect key={bar.x} x={bar.x} width={bar.width} height="40" />
+        ))}
+      </svg>
+    </Box>
+  );
+}
+
+/* ---- Artwork: painted under the sheen, so the light crosses it. ---- */
+
+function Art({ height = 214, children }: { height?: number; children: ReactNode }) {
+  return (
+    <svg viewBox={`0 0 340 ${height}`} preserveAspectRatio="xMidYMid slice">
+      {children}
+    </svg>
+  );
+}
+
+export function Contours() {
+  const line = (i: number) =>
+    Array.from({ length: 37 }, (_, n) => {
+      const x = n * 10 - 10;
+      const y =
+        262 -
+        i * 15 +
+        Math.sin(x / 58 + i * 0.32) * (15 - i * 0.3) +
+        Math.sin(x / 21 + i * 0.9) * (1 + i * 0.22);
+      return `${n ? 'L' : 'M'}${x} ${y.toFixed(1)}`;
+    }).join('');
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="0.8">
+        {Array.from({ length: 17 }, (_, i) => (
+          <path key={i} d={line(i)} opacity={(0.32 - i * 0.012).toFixed(2)} />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Routes() {
+  return (
+    <Art height={260}>
+      <g fill="none" stroke="#fff">
+        {Array.from({ length: 9 }, (_, i) => (
+          <path
+            key={i}
+            d={`M-20 ${190 + i * 22} Q ${150 + i * 6} ${-70 + i * 30} 360 ${130 + i * 24}`}
+            opacity={(0.4 - i * 0.036).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Orchard({ ink = '#000' }: { ink?: string }) {
+  const trees = [14, 55, 97, 136, 180, 221, 260, 304, 341];
+  return (
+    <Art>
+      <circle cx="262" cy="92" r="66" fill="#fff" opacity="0.5" />
+      <circle cx="262" cy="92" r="66" fill="none" stroke={ink} strokeOpacity="0.18" />
+      <g fill={ink} opacity="0.16">
+        {trees.map((x, i) => (
+          <g key={x}>
+            <path d={`M${x} 214V170`} stroke={ink} strokeWidth="2.4" />
+            <circle cx={x} cy={176 - ((i * 7) % 16)} r={13 + ((i * 5) % 10)} />
+          </g>
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Steam() {
+  return (
+    <Art>
+      <g fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round">
+        {Array.from({ length: 6 }, (_, i) => (
+          <path
+            key={i}
+            d={`M${214 + i * 24} 230c-26-34 26-58 0-92s26-58 0-92 26-50 0-84`}
+            opacity={(0.24 - i * 0.02).toFixed(2)}
+          />
+        ))}
+      </g>
+    </Art>
+  );
+}
+
+export function Waves() {
+  return (
+    <Art>
+      {Array.from({ length: 6 }, (_, i) => (
+        <path
+          key={i}
+          d={`M-20 ${96 + i * 22}c40-26 80-26 120 0s80 26 120 0 80-26 120 0 40 20 60 10V260H-20Z`}
+          fill="#fff"
+          opacity="0.045"
+          transform={`translate(${(i % 2) * -34} 0)`}
+        />
+      ))}
+    </Art>
+  );
+}
+```
+
+A card is never wider than its container, whatever `cardWidth` says.
+
+## Keyboard and screen readers
+
+- The cards are one tab stop. Arrows, Home and End move between them, and in a right-to-left page Left and Right swap.
+- Enter or Space takes a card out and puts it back. While a card is out, the arrows change it.
+- Escape puts the card back, from anywhere in the wallet. Inside a `Modal` of Mantine 9.9.1 or later it does only that, and the next Escape closes the modal.
+- Each card has a button of its own beside its content, with the `label` as its name. It is a disclosure button, or a radio with `allowDeselect={false}`.
+- What a card holds cannot be reached until the card is out.
+- `getPileLabel` translates the name of the button on the pile.
+- A disabled card stays in the wallet: arrows skip it.
+
+With `prefers-reduced-motion` the cards change place in one step: no springs, no tilt, no sweep of light.
+
+## Styles API
+
+`Wallet` supports [Styles API](https://mantine.dev/styles/styles-api/), you can add styles to any inner element of the component with `classNames` prop. Follow [Styles API](https://mantine.dev/styles/styles-api/) documentation to learn more.
+
+```tsx
+import { Wallet } from '@gfazioli/mantine-wallet';
+import { Box, Text } from '@mantine/core';
+
+function Demo() {
+  return (
+    <Wallet defaultValue="windrow" mx="auto">
+      <Wallet.Card
+        value="tideline"
+        label="Tideline, member"
+        color="pink"
+        artwork={<Box h="100%" bg="linear-gradient(to top, rgb(0 0 0 / 0.4), transparent)" />}
+      >
+        <Text fw={700}>Tideline</Text>
+      </Wallet.Card>
+      <Wallet.Pass value="windrow" label="Windrow Air, pass" color="indigo" stub="Gate B12">
+        <Text fw={700}>Windrow Air</Text>
+      </Wallet.Pass>
+      <Wallet.Details value="windrow">
+        <Text>Boarding closes at 10:40</Text>
+      </Wallet.Details>
+    </Wallet>
+  );
+}
+```
+
+## Props
+
+### Wallet props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `allowDeselect` | `boolean` | `true` | With `false` something is always chosen, as for a payment: the cards are radios, the pile shows the stack again and the choice stays, marked with a check. `true` by default |
+| `ariaLabel` | `string` | `'Wallet'` | `aria-label` of the root element, `'Wallet'` by default |
+| `autoContrast` | `boolean` | `true` | Black text on a light `color` and white text on a dark one, `true` by default. With `false` the text is always white, and the fill is dark enough for it |
+| `cardWidth` | `StyleProp<string \| number>` | `340` | Largest width of a card, which is never wider than its container, `340` by default |
+| `children` | `React.ReactNode` | - | `Wallet.Card`, `Wallet.Pass` and `Wallet.Details` |
+| `controller` | `WalletController` | - | Controller from `useWallet` |
+| `defaultValue` | `string \| null` | - | Uncontrolled initial value, `null` by default |
+| `defaultView` | `WalletView` | `'card'` | What a wallet with an initial value shows first, `'card'` by default. Used only with `allowDeselect={false}` |
+| `form` | `string` | - | Id of the form the hidden input belongs to |
+| `gap` | `MantineSpacing` | `'md'` | Key of `theme.spacing` or any valid CSS value to set the space between the card and its details, `'md'` by default. The pile stands 1.5 times as far |
+| `getPileLabel` | `(count: number) => string` | - | Name of the button that covers the pile, from the number of cards: use it to translate `Show all 5 cards` |
+| `gyroscopeEnabled` | `boolean` | `false` | The card that is out tilts with the device too, `false` by default. iOS asks for permission at the first card that is pressed |
+| `name` | `string` | - | Name of the hidden input that sends the value with a form. Nothing is sent while nothing is chosen |
+| `onChange` | `(value: string \| null) => void` | - | Called when the choice changes, with `null` when the card goes back to the stack |
+| `peek` | `StyleProp<string \| number>` | `56` | In the pile: how tall a lying card is seen, `56` by default. Small is flat, large leans towards you |
+| `pileOffset` | `StyleProp<string \| number>` | `8` | In the pile: distance between the front edges of two cards, `8` by default. A pile is never thicker than 40px: with many cards they lie closer |
+| `radius` | `MantineRadius \| number` | `'lg'` | Key of `theme.radius` or any valid CSS value to set `border-radius` of the cards, `'lg'` by default |
+| `ratio` | `StyleProp<number>` | `1.586` | Width / height of a card, `1.586` by default, as a bank card. It sets the least height: a card grows with its content |
+| `shadow` | `MantineShadow` | `'md'` | Key of `theme.shadows` or any valid CSS value to set `box-shadow` of the cards, `'md'` by default |
+| `stackOffset` | `StyleProp<string \| number>` | `56` | In the stack: distance between the tops of two cards, the strip you read and press, `56` by default. In a fixed height the strips shrink to fit |
+| `value` | `string \| null` | - | Controlled value: the chosen card, or `null` for none |
+| `withSheen` | `boolean` | `true` | Light that crosses the card that is out as it tilts, `true` by default |
+
+### WalletCard props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `artwork` | `React.ReactNode` | - | An `img`, an `svg` or any decoration painted under the sheen, so that the light crosses it. Screen readers skip it |
+| `children` | `React.ReactNode` | - | What the card holds. It can be used only while the card is out |
+| `color` | `MantineColor` | - | Key of `theme.colors` or any CSS color: the fill, always opaque, and the color of the text come from it. Without it the card is a plain surface |
+| `disabled` | `boolean` | - | The card stays in the wallet and cannot be picked, `false` by default |
+| `label` | `string` | required | Name of the card, what a screen reader says: "Fernhollow, credit card ending in 4821" |
+| `padding` | `MantineSpacing` | `'md'` | Key of `theme.spacing` or any valid CSS value to set the padding of the card, `'md'` by default |
+| `value` | `string` | required | Value of the card, unique in the wallet |
+
+### WalletPass props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `artwork` | `React.ReactNode` | - | An `img`, an `svg` or any decoration painted under the sheen, so that the light crosses it. Screen readers skip it |
+| `children` | `React.ReactNode` | - | What the card holds. It can be used only while the card is out |
+| `color` | `MantineColor` | - | Key of `theme.colors` or any CSS color: the fill, always opaque, and the color of the text come from it. Without it the card is a plain surface |
+| `disabled` | `boolean` | - | The card stays in the wallet and cannot be picked, `false` by default |
+| `label` | `string` | required | Name of the card, what a screen reader says: "Fernhollow, credit card ending in 4821" |
+| `notch` | `number \| boolean` | `true` | Half circles cut out of the two edges at the tear line. A number is their radius in px, `true` is `10`, `true` by default |
+| `padding` | `MantineSpacing` | `'md'` | Key of `theme.spacing` or any valid CSS value to set the padding of the card, `'md'` by default |
+| `perforation` | `boolean \| "dashed" \| "holes"` | `true` | The tear line: `'dashed'` is printed, `'holes'` are punched and show what is behind the pass. `true` is `'dashed'`, `true` by default |
+| `stub` | `React.ReactNode` | - | What lies below the tear line: a barcode, a QR code, some fields |
+| `stubSize` | `string \| number` | `88` | Height of the stub. A given size and not its content's, so that the tear line needs no measuring, `88` by default |
+| `value` | `string` | required | Value of the card, unique in the wallet |
+
+### WalletDetails props
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `children` | `React.ReactNode` | - | What is shown under the card |
+| `keepMounted` | `boolean` | `true` | The details are always in the page, `true` by default. With `false` they are there only while their card is the chosen one, as fields need: those of any other card would be sent and validated with the form |
+| `value` | `string` | - | Value of the card these details belong to, one for each card. Without it they are shown under every card that has none of its own |
+
+## Styles API reference
+
+### Wallet Styles API reference
+
+**Wallet selectors**
+
+| Selector | Static selector | Description |
+| --- | --- | --- |
+| root | `.mantine-Wallet-root` | Root element, the container the cards are sized on |
+| stage | `.mantine-Wallet-stage` | The grid that lays out the stack, the card that is out, its details and the pile. Its height and its bottom margin are the wallet's while the cards move, so size the root |
+| item | `.mantine-Wallet-item` | Wallet.Card and Wallet.Pass root: its place in the wallet. Its transform is the wallet's, so style the card or the face |
+| shadow | `.mantine-Wallet-shadow` | Shadow of a card. There are two, and the second fades in under the card that is out |
+| control | `.mantine-Wallet-control` | The button of a card: it takes the focus and draws the focus ring |
+| card | `.mantine-Wallet-card` | The card itself: it tilts, its shadows with it, and carries the notches of a pass |
+| face | `.mantine-Wallet-face` | Face of a card, with its fill, its radius and the punched holes of a pass |
+| artwork | `.mantine-Wallet-artwork` | What `artwork` renders, under the sheen |
+| sheen | `.mantine-Wallet-sheen` | Light that crosses the card that is out |
+| content | `.mantine-Wallet-content` | What the card holds |
+| stub | `.mantine-Wallet-stub` | What lies below the tear line of a Wallet.Pass |
+| check | `.mantine-Wallet-check` | Mark of the chosen card, seen in the stack |
+| details | `.mantine-Wallet-details` | Wallet.Details root, which scrolls in a fixed height |
+| pile | `.mantine-Wallet-pile` | The button that covers the pile and shows the stack again |
+
+**Wallet CSS variables**
+
+| Selector | Variable | Description |
+| --- | --- | --- |
+| root | `--wallet-card-width` | Largest width of a card |
+| root | `--wallet-ratio` | Width / height of a card |
+| root | `--wallet-stack-offset` | Distance between the tops of two cards in the stack |
+| root | `--wallet-pile-offset` | Distance between the front edges of two cards in the pile |
+| root | `--wallet-peek` | How tall a lying card is seen |
+| root | `--wallet-gap` | Space between the card and its details |
+| root | `--wallet-radius` | Radius of the cards |
+| root | `--wallet-shadow` | Shadow of the cards |
+
+**Wallet data attributes**
+
+| Selector | Attribute | Condition | Value |
+| --- | --- | --- | --- |
+| stage | `data-view` | What the wallet shows | `card` \| `stack` |
+| stage | `data-moving` | The cards are moving | - |
+| stage | `data-single` | There are fewer than two cards | - |
+| item | `data-out` | The card is out | - |
+| item | `data-pile` | The card lies in the pile | - |
+| item | `data-chosen` | The card is chosen and the stack is shown, with `allowDeselect={false}` | - |
+| shadow | `data-raised` | The second shadow, seen under the card that is out | - |
+| item | `data-disabled` | `disabled` is set on Wallet.Card or Wallet.Pass | - |
+| item | `data-tone` | `color` is set: `dark` has white text, `light` has black text | `dark` \| `light` |
+| item | `data-notch` | `notch` is set on Wallet.Pass | - |
+| item | `data-perforation` | `perforation` is set on Wallet.Pass | `dashed` \| `holes` |
+| details | `data-active` | The card of the details is out | - |
