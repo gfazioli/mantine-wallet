@@ -47,6 +47,12 @@ It requires **Mantine 9.x** and **React 19**.
 - 💤 **Nothing at rest**: no animation frame and no timer when the cards are still
 - 🧩 **Styles API** and **TypeScript** support, like every Mantine component
 
+## Video tutorial
+
+[![Add a card wallet to your page | Mantine Extensions Tutorial 32](https://i.ytimg.com/vi/e6A3SHUMay0/maxresdefault.jpg)](https://www.youtube.com/watch?v=e6A3SHUMay0)
+
+**Add a card wallet to your page** (2:13): install Wallet, put cards in it with a value, a label and a color, press one so that it rises and tilts while the others lie down in a pile, add a boarding pass with a stub and notches, show more under a card with Wallet.Details, use it from the keyboard, follow the setting for less motion, and send the chosen card with a form at the checkout. More in the [Mantine Extensions Tutorials](https://www.youtube.com/playlist?list=PLdYqZHmBU1Bk) playlist.
+
 ## Installation
 
 ```sh

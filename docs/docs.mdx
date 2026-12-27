@@ -1,4 +1,5 @@
 import { InstallScript } from './components/InstallScript/InstallScript';
+import { Tutorial } from './components/Tutorial/Tutorial';
 import * as demos from './demos';
 
 <Demo data={demos.hero} />
@@ -36,10 +37,17 @@ Change the props to see which distance each of them owns:
 
 `stackOffset` belongs to the stack, `pileOffset` and `peek` to the pile. `ratio` sets the least height of a card: a card with more content grows, and in the pile every height is seen the same.
 
-{/* Once the component's Mantine Extensions Tutorial is public on YouTube, it goes here, after
-Usage: import { Tutorial } from './components/Tutorial/Tutorial', then a "## Video tutorial"
-heading and <Tutorial n id title summary version seconds published />, its values copied from the
-hub's components/tutorials/tutorials.ts. The README gets a "## Video tutorial" section too. */}
+## Video tutorial
+
+<Tutorial
+  n={32}
+  id="e6A3SHUMay0"
+  title="Add a card wallet to your page"
+  summary="Install Wallet, put cards in it with a value, a label and a color, press one so that it rises and tilts while the others lie down in a pile, add a boarding pass with a stub and notches, show more under a card with Wallet.Details, use it from the keyboard, follow the setting for less motion, and send the chosen card with a form at the checkout."
+  version="1.0.2"
+  seconds={132.7}
+  published="2026-12-27"
+/>
 
 ## Controlled
 
