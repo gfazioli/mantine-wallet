@@ -2,7 +2,7 @@
 
 > A stack of cards and passes: the one you pick rises, tilts and catches the light while the rest fall into a pile.
 
-- Version: 1.0.2
+- Version: 1.0.3
 - Install: `npm install @gfazioli/mantine-wallet`
 - Import: `import { Wallet } from '@gfazioli/mantine-wallet';`
 - Styles, required once at the root of the application, after `@mantine/core/styles.css`: `import '@gfazioli/mantine-wallet/styles.css';`
