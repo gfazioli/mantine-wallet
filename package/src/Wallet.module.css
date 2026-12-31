@@ -87,11 +87,12 @@
 }
 
 /* When the page scrolls to a card, it stops clear of the bars of an AppShell. The 10px are the lift of
-   a card that has the focus. */
+   a card that has the focus. The footer's space counts the safe area of a phone; before Mantine 9.9.1
+   there is only its offset, which does not. */
 .item,
 .control {
   scroll-margin-block: calc(var(--app-shell-header-offset, 0rem) + 10px)
-    calc(var(--app-shell-footer-offset, 0rem) + 10px);
+    calc(var(--app-shell-footer-space, var(--app-shell-footer-offset, 0rem)) + 10px);
 }
 
 /* The three kinds of card. `:where()` keeps their weight at one class, so that a class of the user's
