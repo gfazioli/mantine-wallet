@@ -1009,6 +1009,11 @@ describe('lifecycle', () => {
     error.mockRestore();
   });
 
+  it('keeps a card clear of a footer with its safe area, and of its offset before Mantine 9.9.1', () => {
+    const css = readFileSync(join(__dirname, 'Wallet.module.css'), 'utf8');
+    expect(css).toContain('var(--app-shell-footer-space, var(--app-shell-footer-offset, 0rem))');
+  });
+
   it('never takes the hue out of a color', () => {
     // Chrome 159 loses the hue of a gray in a relative oklch, and the card turned brown.
     const css = readFileSync(join(__dirname, 'Wallet.module.css'), 'utf8');
